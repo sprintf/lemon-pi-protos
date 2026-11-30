@@ -63,9 +63,28 @@ message CarPositionDataRequest {
   string trackCode = 1;
 }
 
+// One update about one car on the track-wide stream. Positions come at the car's GPS rate;
+// sector and lap updates as the car crosses those lines.
 message CarPositionDataResponse {
   string carNumber = 1;
-  GpsPosition position = 2;
+  oneof update {
+    GpsPosition position = 2;
+    // the car's own sector timing, with its predicted lap
+    SectorComplete sector = 3;
+    // the car's race standing from the timing feed, sent as it completes a lap
+    LapStanding lap = 4;
+    // the car crossed the pit-in (true) or pit-out (false) line, as the car itself detects it
+    PitLane pitLane = 5;
+  }
+}
+
+message PitLane {
+  bool inPits = 1;
+}
+
+message LapStanding {
+  int32 lapCount = 1;
+  int32 position = 2;
 }
 
 message RaceFieldRequest {
