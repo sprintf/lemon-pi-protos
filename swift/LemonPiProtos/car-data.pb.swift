@@ -190,6 +190,8 @@ public nonisolated struct CarPositionDataRequest: Sendable {
   public init() {}
 }
 
+/// One update about one car on the track-wide stream. Positions come at the car's GPS rate;
+/// sector and lap updates as the car crosses those lines.
 public nonisolated struct CarPositionDataResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -197,20 +199,83 @@ public nonisolated struct CarPositionDataResponse: Sendable {
 
   public var carNumber: String = String()
 
+  public var update: CarPositionDataResponse.OneOf_Update? = nil
+
   public var position: GpsPosition {
-    get {_position ?? GpsPosition()}
-    set {_position = newValue}
+    get {
+      if case .position(let v)? = update {return v}
+      return GpsPosition()
+    }
+    set {update = .position(newValue)}
   }
-  /// Returns true if `position` has been explicitly set.
-  public var hasPosition: Bool {self._position != nil}
-  /// Clears the value of `position`. Subsequent reads from it will return its default value.
-  public mutating func clearPosition() {self._position = nil}
+
+  /// the car's own sector timing, with its predicted lap
+  public var sector: SectorComplete {
+    get {
+      if case .sector(let v)? = update {return v}
+      return SectorComplete()
+    }
+    set {update = .sector(newValue)}
+  }
+
+  /// the car's race standing from the timing feed, sent as it completes a lap
+  public var lap: LapStanding {
+    get {
+      if case .lap(let v)? = update {return v}
+      return LapStanding()
+    }
+    set {update = .lap(newValue)}
+  }
+
+  /// the car crossed the pit-in (true) or pit-out (false) line, as the car itself detects it
+  public var pitLane: PitLane {
+    get {
+      if case .pitLane(let v)? = update {return v}
+      return PitLane()
+    }
+    set {update = .pitLane(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum OneOf_Update: Equatable, Sendable {
+    case position(GpsPosition)
+    /// the car's own sector timing, with its predicted lap
+    case sector(SectorComplete)
+    /// the car's race standing from the timing feed, sent as it completes a lap
+    case lap(LapStanding)
+    /// the car crossed the pit-in (true) or pit-out (false) line, as the car itself detects it
+    case pitLane(PitLane)
+
+  }
+
+  public init() {}
+}
+
+public nonisolated struct PitLane: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var inPits: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
 
-  fileprivate var _position: GpsPosition? = nil
+public nonisolated struct LapStanding: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var lapCount: Int32 = 0
+
+  public var position: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 public nonisolated struct RaceFieldRequest: Sendable {
@@ -561,7 +626,7 @@ nonisolated extension CarPositionDataRequest: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension CarPositionDataResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "CarPositionDataResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}carNumber\0\u{1}position\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}carNumber\0\u{1}position\0\u{1}sector\0\u{1}lap\0\u{1}pitLane\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -570,7 +635,58 @@ nonisolated extension CarPositionDataResponse: SwiftProtobuf.Message, SwiftProto
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.carNumber) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._position) }()
+      case 2: try {
+        var v: GpsPosition?
+        var hadOneofValue = false
+        if let current = self.update {
+          hadOneofValue = true
+          if case .position(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.update = .position(v)
+        }
+      }()
+      case 3: try {
+        var v: SectorComplete?
+        var hadOneofValue = false
+        if let current = self.update {
+          hadOneofValue = true
+          if case .sector(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.update = .sector(v)
+        }
+      }()
+      case 4: try {
+        var v: LapStanding?
+        var hadOneofValue = false
+        if let current = self.update {
+          hadOneofValue = true
+          if case .lap(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.update = .lap(v)
+        }
+      }()
+      case 5: try {
+        var v: PitLane?
+        var hadOneofValue = false
+        if let current = self.update {
+          hadOneofValue = true
+          if case .pitLane(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.update = .pitLane(v)
+        }
+      }()
       default: break
       }
     }
@@ -584,15 +700,96 @@ nonisolated extension CarPositionDataResponse: SwiftProtobuf.Message, SwiftProto
     if !self.carNumber.isEmpty {
       try visitor.visitSingularStringField(value: self.carNumber, fieldNumber: 1)
     }
-    try { if let v = self._position {
+    switch self.update {
+    case .position?: try {
+      guard case .position(let v)? = self.update else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
+    }()
+    case .sector?: try {
+      guard case .sector(let v)? = self.update else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .lap?: try {
+      guard case .lap(let v)? = self.update else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .pitLane?: try {
+      guard case .pitLane(let v)? = self.update else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case nil: break
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: CarPositionDataResponse, rhs: CarPositionDataResponse) -> Bool {
     if lhs.carNumber != rhs.carNumber {return false}
-    if lhs._position != rhs._position {return false}
+    if lhs.update != rhs.update {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension PitLane: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "PitLane"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}inPits\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.inPits) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.inPits != false {
+      try visitor.visitSingularBoolField(value: self.inPits, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PitLane, rhs: PitLane) -> Bool {
+    if lhs.inPits != rhs.inPits {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension LapStanding: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "LapStanding"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}lapCount\0\u{1}position\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.lapCount) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.position) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.lapCount != 0 {
+      try visitor.visitSingularInt32Field(value: self.lapCount, fieldNumber: 1)
+    }
+    if self.position != 0 {
+      try visitor.visitSingularInt32Field(value: self.position, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: LapStanding, rhs: LapStanding) -> Bool {
+    if lhs.lapCount != rhs.lapCount {return false}
+    if lhs.position != rhs.position {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
