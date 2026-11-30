@@ -73,7 +73,13 @@ message CarPositionDataResponse {
     SectorComplete sector = 3;
     // the car's race standing from the timing feed, sent as it completes a lap
     LapStanding lap = 4;
+    // the car crossed the pit-in (true) or pit-out (false) line, as the car itself detects it
+    PitLane pitLane = 5;
   }
+}
+
+message PitLane {
+  bool inPits = 1;
 }
 
 message LapStanding {
