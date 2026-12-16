@@ -873,11 +873,9 @@ public nonisolated struct GpsBatch: Sendable {
   /// made by the car, unique per batch; a re-send after a lost ack uses the same id
   public var batchID: String = String()
 
-  /// a complete compress-gps GpsCompressedStream.toBinary() output
+  /// a complete compress-gps GpsCompressedStream.toBinary() output. Its header
+  /// carries the format version (2 = speed to 0.1 mph, from compress-gps 2.0.0)
   public var payload: Data = Data()
-
-  /// compress-gps encoding of the payload. 0 = format 1.0.x (whole mph)
-  public var payloadFormat: Int32 = 0
 
   /// so the server can check the payload decoded to what was sent
   public var pointCount: Int32 = 0
@@ -2707,7 +2705,7 @@ nonisolated extension DeviceTelemetry: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension GpsBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "GpsBatch"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}seq_num\0\u{1}timestamp\0\u{1}sender\0\u{3}batch_id\0\u{1}payload\0\u{3}payload_format\0\u{3}point_count\0\u{3}first_gps_timestamp\0\u{3}last_gps_timestamp\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}seq_num\0\u{1}timestamp\0\u{1}sender\0\u{3}batch_id\0\u{1}payload\0\u{4}\u{2}point_count\0\u{3}first_gps_timestamp\0\u{3}last_gps_timestamp\0\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2720,7 +2718,6 @@ nonisolated extension GpsBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       case 3: try { try decoder.decodeSingularStringField(value: &self.sender) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.batchID) }()
       case 5: try { try decoder.decodeSingularBytesField(value: &self.payload) }()
-      case 6: try { try decoder.decodeSingularInt32Field(value: &self.payloadFormat) }()
       case 7: try { try decoder.decodeSingularInt32Field(value: &self.pointCount) }()
       case 8: try { try decoder.decodeSingularInt64Field(value: &self.firstGpsTimestamp) }()
       case 9: try { try decoder.decodeSingularInt64Field(value: &self.lastGpsTimestamp) }()
@@ -2745,9 +2742,6 @@ nonisolated extension GpsBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     if !self.payload.isEmpty {
       try visitor.visitSingularBytesField(value: self.payload, fieldNumber: 5)
     }
-    if self.payloadFormat != 0 {
-      try visitor.visitSingularInt32Field(value: self.payloadFormat, fieldNumber: 6)
-    }
     if self.pointCount != 0 {
       try visitor.visitSingularInt32Field(value: self.pointCount, fieldNumber: 7)
     }
@@ -2766,7 +2760,6 @@ nonisolated extension GpsBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     if lhs.sender != rhs.sender {return false}
     if lhs.batchID != rhs.batchID {return false}
     if lhs.payload != rhs.payload {return false}
-    if lhs.payloadFormat != rhs.payloadFormat {return false}
     if lhs.pointCount != rhs.pointCount {return false}
     if lhs.firstGpsTimestamp != rhs.firstGpsTimestamp {return false}
     if lhs.lastGpsTimestamp != rhs.lastGpsTimestamp {return false}
