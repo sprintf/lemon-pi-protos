@@ -2705,7 +2705,7 @@ nonisolated extension DeviceTelemetry: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension GpsBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "GpsBatch"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}seq_num\0\u{1}timestamp\0\u{1}sender\0\u{3}batch_id\0\u{1}payload\0\u{4}\u{2}point_count\0\u{3}first_gps_timestamp\0\u{3}last_gps_timestamp\0\u{c}\u{6}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}seq_num\0\u{1}timestamp\0\u{1}sender\0\u{3}batch_id\0\u{1}payload\0\u{3}point_count\0\u{3}first_gps_timestamp\0\u{3}last_gps_timestamp\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2718,9 +2718,9 @@ nonisolated extension GpsBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       case 3: try { try decoder.decodeSingularStringField(value: &self.sender) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.batchID) }()
       case 5: try { try decoder.decodeSingularBytesField(value: &self.payload) }()
-      case 7: try { try decoder.decodeSingularInt32Field(value: &self.pointCount) }()
-      case 8: try { try decoder.decodeSingularInt64Field(value: &self.firstGpsTimestamp) }()
-      case 9: try { try decoder.decodeSingularInt64Field(value: &self.lastGpsTimestamp) }()
+      case 6: try { try decoder.decodeSingularInt32Field(value: &self.pointCount) }()
+      case 7: try { try decoder.decodeSingularInt64Field(value: &self.firstGpsTimestamp) }()
+      case 8: try { try decoder.decodeSingularInt64Field(value: &self.lastGpsTimestamp) }()
       default: break
       }
     }
@@ -2743,13 +2743,13 @@ nonisolated extension GpsBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try visitor.visitSingularBytesField(value: self.payload, fieldNumber: 5)
     }
     if self.pointCount != 0 {
-      try visitor.visitSingularInt32Field(value: self.pointCount, fieldNumber: 7)
+      try visitor.visitSingularInt32Field(value: self.pointCount, fieldNumber: 6)
     }
     if self.firstGpsTimestamp != 0 {
-      try visitor.visitSingularInt64Field(value: self.firstGpsTimestamp, fieldNumber: 8)
+      try visitor.visitSingularInt64Field(value: self.firstGpsTimestamp, fieldNumber: 7)
     }
     if self.lastGpsTimestamp != 0 {
-      try visitor.visitSingularInt64Field(value: self.lastGpsTimestamp, fieldNumber: 9)
+      try visitor.visitSingularInt64Field(value: self.lastGpsTimestamp, fieldNumber: 8)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
