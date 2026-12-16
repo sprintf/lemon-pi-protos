@@ -443,12 +443,11 @@ message GpsBatch {
    // a complete compress-gps GpsCompressedStream.toBinary() output. Its header
    // carries the format version (2 = speed to 0.1 mph, from compress-gps 2.0.0)
    bytes payload = 5;
-   reserved 6;
 
    // so the server can check the payload decoded to what was sent
-   int32 point_count = 7;
-   int64 first_gps_timestamp = 8;
-   int64 last_gps_timestamp = 9;
+   int32 point_count = 6;
+   int64 first_gps_timestamp = 7;
+   int64 last_gps_timestamp = 8;
 }
 
 // proto3 default is 0, so an ack the car cannot read never deletes its data
