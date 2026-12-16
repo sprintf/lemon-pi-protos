@@ -85,13 +85,27 @@ public enum CommsService: Sendable {
                 type: .serverStreaming
             )
         }
+        /// Namespace for "uploadGpsBatch" metadata.
+        public enum uploadGpsBatch: Sendable {
+            /// Request type for "uploadGpsBatch".
+            public typealias Input = GpsBatch
+            /// Response type for "uploadGpsBatch".
+            public typealias Output = GpsBatchAck
+            /// Descriptor for "uploadGpsBatch".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "CommsService"),
+                method: "uploadGpsBatch",
+                type: .unary
+            )
+        }
         /// Descriptors for all methods in the "CommsService" service.
         public static let descriptors: [GRPCCore.MethodDescriptor] = [
             PingPong.descriptor,
             sendMessageFromCar.descriptor,
             sendMessageFromPits.descriptor,
             receivePitMessages.descriptor,
-            receiveCarMessages.descriptor
+            receiveCarMessages.descriptor,
+            uploadGpsBatch.descriptor
         ]
     }
 }
@@ -187,6 +201,25 @@ extension CommsService {
             request: GRPCCore.StreamingServerRequest<CarNumber>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<ToPitMessage>
+
+        /// Handle the "uploadGpsBatch" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > GPS the car stored during a race, uploaded later. The car deletes a batch only
+        /// > after an ack that says so; any gRPC error means keep it and retry.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `GpsBatch` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `GpsBatchAck` messages.
+        func uploadGpsBatch(
+            request: GRPCCore.StreamingServerRequest<GpsBatch>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<GpsBatchAck>
     }
 
     /// Service protocol for the "CommsService" service.
@@ -266,6 +299,25 @@ extension CommsService {
             request: GRPCCore.ServerRequest<CarNumber>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<ToPitMessage>
+
+        /// Handle the "uploadGpsBatch" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > GPS the car stored during a race, uploaded later. The car deletes a batch only
+        /// > after an ack that says so; any gRPC error means keep it and retry.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `GpsBatch` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `GpsBatchAck` message.
+        func uploadGpsBatch(
+            request: GRPCCore.ServerRequest<GpsBatch>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<GpsBatchAck>
     }
 
     /// Simple service protocol for the "CommsService" service.
@@ -345,6 +397,25 @@ extension CommsService {
             response: GRPCCore.RPCWriter<ToPitMessage>,
             context: GRPCCore.ServerContext
         ) async throws
+
+        /// Handle the "uploadGpsBatch" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > GPS the car stored during a race, uploaded later. The car deletes a batch only
+        /// > after an ack that says so; any gRPC error means keep it and retry.
+        ///
+        /// - Parameters:
+        ///   - request: A `GpsBatch` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `GpsBatchAck` to respond with.
+        func uploadGpsBatch(
+            request: GpsBatch,
+            context: GRPCCore.ServerContext
+        ) async throws -> GpsBatchAck
     }
 }
 
@@ -402,6 +473,17 @@ extension CommsService.StreamingServiceProtocol {
             serializer: GRPCProtobuf.ProtobufSerializer<ToPitMessage>(),
             handler: { request, context in
                 try await self.receiveCarMessages(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: CommsService.Method.uploadGpsBatch.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<GpsBatch>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<GpsBatchAck>(),
+            handler: { request, context in
+                try await self.uploadGpsBatch(
                     request: request,
                     context: context
                 )
@@ -466,6 +548,17 @@ extension CommsService.ServiceProtocol {
             context: context
         )
         return response
+    }
+
+    public func uploadGpsBatch(
+        request: GRPCCore.StreamingServerRequest<GpsBatch>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<GpsBatchAck> {
+        let response = try await self.uploadGpsBatch(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
     }
 }
 
@@ -542,6 +635,19 @@ extension CommsService.SimpleServiceProtocol {
                 )
                 return [:]
             }
+        )
+    }
+
+    public func uploadGpsBatch(
+        request: GRPCCore.ServerRequest<GpsBatch>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<GpsBatchAck> {
+        return GRPCCore.ServerResponse<GpsBatchAck>(
+            message: try await self.uploadGpsBatch(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
         )
     }
 }
@@ -648,6 +754,30 @@ extension CommsService {
             deserializer: some GRPCCore.MessageDeserializer<ToPitMessage>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<ToPitMessage>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "uploadGpsBatch" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > GPS the car stored during a race, uploaded later. The car deletes a batch only
+        /// > after an ack that says so; any gRPC error means keep it and retry.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `GpsBatch` message.
+        ///   - serializer: A serializer for `GpsBatch` messages.
+        ///   - deserializer: A deserializer for `GpsBatchAck` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func uploadGpsBatch<Result>(
+            request: GRPCCore.ClientRequest<GpsBatch>,
+            serializer: some GRPCCore.MessageSerializer<GpsBatch>,
+            deserializer: some GRPCCore.MessageDeserializer<GpsBatchAck>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<GpsBatchAck>) async throws -> Result
         ) async throws -> Result where Result: Sendable
     }
 
@@ -812,6 +942,41 @@ extension CommsService {
                 onResponse: handleResponse
             )
         }
+
+        /// Call the "uploadGpsBatch" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > GPS the car stored during a race, uploaded later. The car deletes a batch only
+        /// > after an ack that says so; any gRPC error means keep it and retry.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `GpsBatch` message.
+        ///   - serializer: A serializer for `GpsBatch` messages.
+        ///   - deserializer: A deserializer for `GpsBatchAck` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func uploadGpsBatch<Result>(
+            request: GRPCCore.ClientRequest<GpsBatch>,
+            serializer: some GRPCCore.MessageSerializer<GpsBatch>,
+            deserializer: some GRPCCore.MessageDeserializer<GpsBatchAck>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<GpsBatchAck>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: CommsService.Method.uploadGpsBatch.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
     }
 }
 
@@ -934,6 +1099,36 @@ extension CommsService.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<CarNumber>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<ToPitMessage>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "uploadGpsBatch" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > GPS the car stored during a race, uploaded later. The car deletes a batch only
+    /// > after an ack that says so; any gRPC error means keep it and retry.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `GpsBatch` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func uploadGpsBatch<Result>(
+        request: GRPCCore.ClientRequest<GpsBatch>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<GpsBatchAck>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.uploadGpsBatch(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<GpsBatch>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<GpsBatchAck>(),
             options: options,
             onResponse: handleResponse
         )
@@ -1078,6 +1273,40 @@ extension CommsService.ClientProtocol {
             metadata: metadata
         )
         return try await self.receiveCarMessages(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "uploadGpsBatch" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > GPS the car stored during a race, uploaded later. The car deletes a batch only
+    /// > after an ack that says so; any gRPC error means keep it and retry.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func uploadGpsBatch<Result>(
+        _ message: GpsBatch,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<GpsBatchAck>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<GpsBatch>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.uploadGpsBatch(
             request: request,
             options: options,
             onResponse: handleResponse
