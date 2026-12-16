@@ -22,6 +22,10 @@ service CommsService {
 
    rpc receiveCarMessages(CarNumber) returns (stream ToPitMessage);
 
+   // GPS the car stored during a race, uploaded later. The car deletes a batch only
+   // after an ack that says so; any gRPC error means keep it and retry.
+   rpc uploadGpsBatch(GpsBatch) returns (GpsBatchAck);
+
 }
 
 
@@ -31,6 +35,8 @@ message GpsPosition {
    int32 speed_mph = 3;
    int32 heading = 4;
    int64 gps_timestamp = 5;
+   // speed to 1dp. speed_mph stays an int for older servers, so send both
+   float speed_mph_real = 6;
 }
 
 // a ping message, sent sporadically from both car and pit
@@ -424,6 +430,57 @@ message DeviceTelemetry {
    int64 app_uptime_sec = 20;       // since the process started
 }
 
+// one batch of GPS the car stored during a race. Keep each batch to ~100KB: the
+// payload must decode on its own, so split by whole laps, never mid-stream
+message GpsBatch {
+   int32 seq_num = 1;
+   int32 timestamp = 2;
+   string sender = 3;
+
+   // made by the car, unique per batch; a re-send after a lost ack uses the same id
+   string batch_id = 4;
+
+   // a complete compress-gps GpsCompressedStream.toBinary() output. Its header
+   // carries the format version (2 = speed to 0.1 mph, from compress-gps 2.0.0)
+   bytes payload = 5;
+
+   // so the server can check the payload decoded to what was sent
+   int32 point_count = 6;
+   int64 first_gps_timestamp = 7;
+   int64 last_gps_timestamp = 8;
+}
+
+// proto3 default is 0, so an ack the car cannot read never deletes its data
+enum GpsBatchStatus {
+   GPS_BATCH_UNKNOWN = 0;     // keep it and retry
+   GPS_BATCH_STORED = 1;      // delete it
+   GPS_BATCH_DUPLICATE = 2;   // already stored under this batch_id: delete it
+   GPS_BATCH_REJECTED = 3;    // will never be accepted (corrupt, too old, not this car): delete it
+}
+
+message GpsBatchAck {
+   string batch_id = 1;
+   GpsBatchStatus status = 2;
+   string reason = 3;   // why, when rejected; for logs only
+}
+
+// the driver saw something that needs a local yellow, e.g. a car off or stopped.
+// timestamp is when the driver reported it
+message LocalYellow {
+   int32 seq_num = 1;
+   int32 timestamp = 2;
+   string sender = 3;
+   GpsPosition position = 4;
+}
+
+// warns a car of a local yellow another car reported
+message LocalYellowWarning {
+   int32 seq_num = 1;
+   int32 timestamp = 2;   // when the reporting car reported it
+   string sender = 3;
+   GpsPosition position = 4;
+   string reporting_car_number = 5;
+}
 
 message ToCarMessage {
    oneof to_car {
@@ -439,6 +496,7 @@ message ToCarMessage {
       TeamEmailAddresses email_addresses = 10;
       SleepApp sleep_app = 11;
       // reserved 12;
+      LocalYellowWarning local_yellow_warning = 13;
    }
 }
 
@@ -458,6 +516,7 @@ message ToPitMessage {
       GoingOffline going_offline = 12;
       DeviceTelemetry device_telemetry = 13;
       DriverSentMessage driver_sent_message = 14;
+      LocalYellow local_yellow = 15;
    }
 }
 

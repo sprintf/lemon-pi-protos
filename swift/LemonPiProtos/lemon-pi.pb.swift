@@ -110,6 +110,57 @@ public nonisolated enum OfflineReason: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+/// proto3 default is 0, so an ack the car cannot read never deletes its data
+public nonisolated enum GpsBatchStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+
+  /// keep it and retry
+  case gpsBatchUnknown // = 0
+
+  /// delete it
+  case gpsBatchStored // = 1
+
+  /// already stored under this batch_id: delete it
+  case gpsBatchDuplicate // = 2
+
+  /// will never be accepted (corrupt, too old, not this car): delete it
+  case gpsBatchRejected // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .gpsBatchUnknown
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .gpsBatchUnknown
+    case 1: self = .gpsBatchStored
+    case 2: self = .gpsBatchDuplicate
+    case 3: self = .gpsBatchRejected
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .gpsBatchUnknown: return 0
+    case .gpsBatchStored: return 1
+    case .gpsBatchDuplicate: return 2
+    case .gpsBatchRejected: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [GpsBatchStatus] = [
+    .gpsBatchUnknown,
+    .gpsBatchStored,
+    .gpsBatchDuplicate,
+    .gpsBatchRejected,
+  ]
+
+}
+
 public nonisolated struct CarNumber: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -136,6 +187,9 @@ public nonisolated struct GpsPosition: Sendable {
   public var heading: Int32 = 0
 
   public var gpsTimestamp: Int64 = 0
+
+  /// speed to 1dp. speed_mph stays an int for older servers, so send both
+  public var speedMphReal: Float = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -803,6 +857,115 @@ public nonisolated struct DeviceTelemetry: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+/// one batch of GPS the car stored during a race. Keep each batch to ~100KB: the
+/// payload must decode on its own, so split by whole laps, never mid-stream
+public nonisolated struct GpsBatch: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var seqNum: Int32 = 0
+
+  public var timestamp: Int32 = 0
+
+  public var sender: String = String()
+
+  /// made by the car, unique per batch; a re-send after a lost ack uses the same id
+  public var batchID: String = String()
+
+  /// a complete compress-gps GpsCompressedStream.toBinary() output. Its header
+  /// carries the format version (2 = speed to 0.1 mph, from compress-gps 2.0.0)
+  public var payload: Data = Data()
+
+  /// so the server can check the payload decoded to what was sent
+  public var pointCount: Int32 = 0
+
+  public var firstGpsTimestamp: Int64 = 0
+
+  public var lastGpsTimestamp: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct GpsBatchAck: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var batchID: String = String()
+
+  public var status: GpsBatchStatus = .gpsBatchUnknown
+
+  /// why, when rejected; for logs only
+  public var reason: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// the driver saw something that needs a local yellow, e.g. a car off or stopped.
+/// timestamp is when the driver reported it
+public nonisolated struct LocalYellow: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var seqNum: Int32 = 0
+
+  public var timestamp: Int32 = 0
+
+  public var sender: String = String()
+
+  public var position: GpsPosition {
+    get {_position ?? GpsPosition()}
+    set {_position = newValue}
+  }
+  /// Returns true if `position` has been explicitly set.
+  public var hasPosition: Bool {self._position != nil}
+  /// Clears the value of `position`. Subsequent reads from it will return its default value.
+  public mutating func clearPosition() {self._position = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _position: GpsPosition? = nil
+}
+
+/// warns a car of a local yellow another car reported
+public nonisolated struct LocalYellowWarning: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var seqNum: Int32 = 0
+
+  /// when the reporting car reported it
+  public var timestamp: Int32 = 0
+
+  public var sender: String = String()
+
+  public var position: GpsPosition {
+    get {_position ?? GpsPosition()}
+    set {_position = newValue}
+  }
+  /// Returns true if `position` has been explicitly set.
+  public var hasPosition: Bool {self._position != nil}
+  /// Clears the value of `position`. Subsequent reads from it will return its default value.
+  public mutating func clearPosition() {self._position = nil}
+
+  public var reportingCarNumber: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _position: GpsPosition? = nil
+}
+
 public nonisolated struct ToCarMessage: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -890,13 +1053,21 @@ public nonisolated struct ToCarMessage: Sendable {
     set {toCar = .emailAddresses(newValue)}
   }
 
-  /// reserved 12;
   public var sleepApp: SleepApp {
     get {
       if case .sleepApp(let v)? = toCar {return v}
       return SleepApp()
     }
     set {toCar = .sleepApp(newValue)}
+  }
+
+  /// reserved 12;
+  public var localYellowWarning: LocalYellowWarning {
+    get {
+      if case .localYellowWarning(let v)? = toCar {return v}
+      return LocalYellowWarning()
+    }
+    set {toCar = .localYellowWarning(newValue)}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -912,8 +1083,9 @@ public nonisolated struct ToCarMessage: Sendable {
     case resetFastLap(ResetFastLap)
     case driverName(DriverName)
     case emailAddresses(TeamEmailAddresses)
-    /// reserved 12;
     case sleepApp(SleepApp)
+    /// reserved 12;
+    case localYellowWarning(LocalYellowWarning)
 
   }
 
@@ -1039,6 +1211,14 @@ public nonisolated struct ToPitMessage: Sendable {
     set {toPit = .driverSentMessage(newValue)}
   }
 
+  public var localYellow: LocalYellow {
+    get {
+      if case .localYellow(let v)? = toPit {return v}
+      return LocalYellow()
+    }
+    set {toPit = .localYellow(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_ToPit: Equatable, Sendable {
@@ -1056,6 +1236,7 @@ public nonisolated struct ToPitMessage: Sendable {
     case goingOffline(GoingOffline)
     case deviceTelemetry(DeviceTelemetry)
     case driverSentMessage(DriverSentMessage)
+    case localYellow(LocalYellow)
 
   }
 
@@ -1070,6 +1251,10 @@ nonisolated extension DriverResponse: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension OfflineReason: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0OFFLINE_UNKNOWN\0\u{1}OFFLINE_SLEEP\0\u{1}OFFLINE_BACKGROUND\0")
+}
+
+nonisolated extension GpsBatchStatus: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0GPS_BATCH_UNKNOWN\0\u{1}GPS_BATCH_STORED\0\u{1}GPS_BATCH_DUPLICATE\0\u{1}GPS_BATCH_REJECTED\0")
 }
 
 nonisolated extension CarNumber: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -1104,7 +1289,7 @@ nonisolated extension CarNumber: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 nonisolated extension GpsPosition: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "GpsPosition"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}lat\0\u{1}long\0\u{3}speed_mph\0\u{1}heading\0\u{3}gps_timestamp\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}lat\0\u{1}long\0\u{3}speed_mph\0\u{1}heading\0\u{3}gps_timestamp\0\u{3}speed_mph_real\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1117,6 +1302,7 @@ nonisolated extension GpsPosition: SwiftProtobuf.Message, SwiftProtobuf._Message
       case 3: try { try decoder.decodeSingularInt32Field(value: &self.speedMph) }()
       case 4: try { try decoder.decodeSingularInt32Field(value: &self.heading) }()
       case 5: try { try decoder.decodeSingularInt64Field(value: &self.gpsTimestamp) }()
+      case 6: try { try decoder.decodeSingularFloatField(value: &self.speedMphReal) }()
       default: break
       }
     }
@@ -1138,6 +1324,9 @@ nonisolated extension GpsPosition: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.gpsTimestamp != 0 {
       try visitor.visitSingularInt64Field(value: self.gpsTimestamp, fieldNumber: 5)
     }
+    if self.speedMphReal.bitPattern != 0 {
+      try visitor.visitSingularFloatField(value: self.speedMphReal, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1147,6 +1336,7 @@ nonisolated extension GpsPosition: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.speedMph != rhs.speedMph {return false}
     if lhs.heading != rhs.heading {return false}
     if lhs.gpsTimestamp != rhs.gpsTimestamp {return false}
+    if lhs.speedMphReal != rhs.speedMphReal {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2513,9 +2703,217 @@ nonisolated extension DeviceTelemetry: SwiftProtobuf.Message, SwiftProtobuf._Mes
   }
 }
 
+nonisolated extension GpsBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "GpsBatch"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}seq_num\0\u{1}timestamp\0\u{1}sender\0\u{3}batch_id\0\u{1}payload\0\u{3}point_count\0\u{3}first_gps_timestamp\0\u{3}last_gps_timestamp\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.seqNum) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.timestamp) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.sender) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.batchID) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.payload) }()
+      case 6: try { try decoder.decodeSingularInt32Field(value: &self.pointCount) }()
+      case 7: try { try decoder.decodeSingularInt64Field(value: &self.firstGpsTimestamp) }()
+      case 8: try { try decoder.decodeSingularInt64Field(value: &self.lastGpsTimestamp) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.seqNum != 0 {
+      try visitor.visitSingularInt32Field(value: self.seqNum, fieldNumber: 1)
+    }
+    if self.timestamp != 0 {
+      try visitor.visitSingularInt32Field(value: self.timestamp, fieldNumber: 2)
+    }
+    if !self.sender.isEmpty {
+      try visitor.visitSingularStringField(value: self.sender, fieldNumber: 3)
+    }
+    if !self.batchID.isEmpty {
+      try visitor.visitSingularStringField(value: self.batchID, fieldNumber: 4)
+    }
+    if !self.payload.isEmpty {
+      try visitor.visitSingularBytesField(value: self.payload, fieldNumber: 5)
+    }
+    if self.pointCount != 0 {
+      try visitor.visitSingularInt32Field(value: self.pointCount, fieldNumber: 6)
+    }
+    if self.firstGpsTimestamp != 0 {
+      try visitor.visitSingularInt64Field(value: self.firstGpsTimestamp, fieldNumber: 7)
+    }
+    if self.lastGpsTimestamp != 0 {
+      try visitor.visitSingularInt64Field(value: self.lastGpsTimestamp, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: GpsBatch, rhs: GpsBatch) -> Bool {
+    if lhs.seqNum != rhs.seqNum {return false}
+    if lhs.timestamp != rhs.timestamp {return false}
+    if lhs.sender != rhs.sender {return false}
+    if lhs.batchID != rhs.batchID {return false}
+    if lhs.payload != rhs.payload {return false}
+    if lhs.pointCount != rhs.pointCount {return false}
+    if lhs.firstGpsTimestamp != rhs.firstGpsTimestamp {return false}
+    if lhs.lastGpsTimestamp != rhs.lastGpsTimestamp {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension GpsBatchAck: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "GpsBatchAck"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}batch_id\0\u{1}status\0\u{1}reason\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.batchID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.reason) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.batchID.isEmpty {
+      try visitor.visitSingularStringField(value: self.batchID, fieldNumber: 1)
+    }
+    if self.status != .gpsBatchUnknown {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 2)
+    }
+    if !self.reason.isEmpty {
+      try visitor.visitSingularStringField(value: self.reason, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: GpsBatchAck, rhs: GpsBatchAck) -> Bool {
+    if lhs.batchID != rhs.batchID {return false}
+    if lhs.status != rhs.status {return false}
+    if lhs.reason != rhs.reason {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension LocalYellow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "LocalYellow"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}seq_num\0\u{1}timestamp\0\u{1}sender\0\u{1}position\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.seqNum) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.timestamp) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.sender) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._position) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.seqNum != 0 {
+      try visitor.visitSingularInt32Field(value: self.seqNum, fieldNumber: 1)
+    }
+    if self.timestamp != 0 {
+      try visitor.visitSingularInt32Field(value: self.timestamp, fieldNumber: 2)
+    }
+    if !self.sender.isEmpty {
+      try visitor.visitSingularStringField(value: self.sender, fieldNumber: 3)
+    }
+    try { if let v = self._position {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: LocalYellow, rhs: LocalYellow) -> Bool {
+    if lhs.seqNum != rhs.seqNum {return false}
+    if lhs.timestamp != rhs.timestamp {return false}
+    if lhs.sender != rhs.sender {return false}
+    if lhs._position != rhs._position {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension LocalYellowWarning: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "LocalYellowWarning"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}seq_num\0\u{1}timestamp\0\u{1}sender\0\u{1}position\0\u{3}reporting_car_number\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.seqNum) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.timestamp) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.sender) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._position) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.reportingCarNumber) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.seqNum != 0 {
+      try visitor.visitSingularInt32Field(value: self.seqNum, fieldNumber: 1)
+    }
+    if self.timestamp != 0 {
+      try visitor.visitSingularInt32Field(value: self.timestamp, fieldNumber: 2)
+    }
+    if !self.sender.isEmpty {
+      try visitor.visitSingularStringField(value: self.sender, fieldNumber: 3)
+    }
+    try { if let v = self._position {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    if !self.reportingCarNumber.isEmpty {
+      try visitor.visitSingularStringField(value: self.reportingCarNumber, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: LocalYellowWarning, rhs: LocalYellowWarning) -> Bool {
+    if lhs.seqNum != rhs.seqNum {return false}
+    if lhs.timestamp != rhs.timestamp {return false}
+    if lhs.sender != rhs.sender {return false}
+    if lhs._position != rhs._position {return false}
+    if lhs.reportingCarNumber != rhs.reportingCarNumber {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension ToCarMessage: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "ToCarMessage"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}message\0\u{3}race_status\0\u{3}race_position\0\u{3}set_fuel\0\u{1}reboot\0\u{3}set_target\0\u{3}reset_fast_lap\0\u{3}driver_name\0\u{3}email_addresses\0\u{3}sleep_app\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}message\0\u{3}race_status\0\u{3}race_position\0\u{3}set_fuel\0\u{1}reboot\0\u{3}set_target\0\u{3}reset_fast_lap\0\u{3}driver_name\0\u{3}email_addresses\0\u{3}sleep_app\0\u{4}\u{2}local_yellow_warning\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2666,6 +3064,19 @@ nonisolated extension ToCarMessage: SwiftProtobuf.Message, SwiftProtobuf._Messag
           self.toCar = .sleepApp(v)
         }
       }()
+      case 13: try {
+        var v: LocalYellowWarning?
+        var hadOneofValue = false
+        if let current = self.toCar {
+          hadOneofValue = true
+          if case .localYellowWarning(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.toCar = .localYellowWarning(v)
+        }
+      }()
       default: break
       }
     }
@@ -2721,6 +3132,10 @@ nonisolated extension ToCarMessage: SwiftProtobuf.Message, SwiftProtobuf._Messag
       guard case .sleepApp(let v)? = self.toCar else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
     }()
+    case .localYellowWarning?: try {
+      guard case .localYellowWarning(let v)? = self.toCar else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -2735,7 +3150,7 @@ nonisolated extension ToCarMessage: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 nonisolated extension ToPitMessage: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "ToPitMessage"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}telemetry\0\u{1}pitting\0\u{1}entering\0\u{3}race_status\0\u{3}race_position\0\u{3}gps_data\0\u{3}email_address\0\u{3}sector_details\0\u{3}voice_call_request\0\u{3}message_ack\0\u{3}going_offline\0\u{3}device_telemetry\0\u{3}driver_sent_message\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ping\0\u{1}telemetry\0\u{1}pitting\0\u{1}entering\0\u{3}race_status\0\u{3}race_position\0\u{3}gps_data\0\u{3}email_address\0\u{3}sector_details\0\u{3}voice_call_request\0\u{3}message_ack\0\u{3}going_offline\0\u{3}device_telemetry\0\u{3}driver_sent_message\0\u{3}local_yellow\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2925,6 +3340,19 @@ nonisolated extension ToPitMessage: SwiftProtobuf.Message, SwiftProtobuf._Messag
           self.toPit = .driverSentMessage(v)
         }
       }()
+      case 15: try {
+        var v: LocalYellow?
+        var hadOneofValue = false
+        if let current = self.toPit {
+          hadOneofValue = true
+          if case .localYellow(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.toPit = .localYellow(v)
+        }
+      }()
       default: break
       }
     }
@@ -2991,6 +3419,10 @@ nonisolated extension ToPitMessage: SwiftProtobuf.Message, SwiftProtobuf._Messag
     case .driverSentMessage?: try {
       guard case .driverSentMessage(let v)? = self.toPit else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .localYellow?: try {
+      guard case .localYellow(let v)? = self.toPit else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
     }()
     case nil: break
     }
