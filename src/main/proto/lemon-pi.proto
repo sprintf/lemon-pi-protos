@@ -440,11 +440,10 @@ message GpsBatch {
    // made by the car, unique per batch; a re-send after a lost ack uses the same id
    string batch_id = 4;
 
-   // a complete compress-gps GpsCompressedStream.toBinary() output
+   // a complete compress-gps GpsCompressedStream.toBinary() output. Its header
+   // carries the format version (2 = speed to 0.1 mph, from compress-gps 2.0.0)
    bytes payload = 5;
-
-   // compress-gps encoding of the payload. 0 = format 1.0.x (whole mph)
-   int32 payload_format = 6;
+   reserved 6;
 
    // so the server can check the payload decoded to what was sent
    int32 point_count = 7;
