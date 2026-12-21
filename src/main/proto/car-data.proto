@@ -21,6 +21,10 @@ service CarDataService {
 
   rpc streamCarPositionsAtTrack(CarPositionDataRequest) returns (stream CarPositionDataResponse);
 
+  // every local yellow at a track: the ones up now first, then each change as it happens.
+  // The track is the context: cars come and go, the stream doesn't follow any of them.
+  rpc streamLocalYellows(LocalYellowsRequest) returns (stream StationYellow);
+
   // race control clears every local yellow at a track
   rpc clearLocalYellows(ClearLocalYellowsRequest) returns (ClearLocalYellowsResponse);
 
@@ -78,13 +82,15 @@ message CarPositionDataResponse {
     LapStanding lap = 4;
     // the car crossed the pit-in (true) or pit-out (false) line, as the car itself detects it
     PitLane pitLane = 5;
-    // a flag station's local yellow was raised, changed or cleared; carNumber is empty.
-    // On connecting, the stream first sends every yellow currently up.
-    StationYellow stationYellow = 6;
   }
 }
 
-// A local yellow at one flag station, decided by Meringue from the cars' own positions.
+message LocalYellowsRequest {
+  string trackCode = 1;
+}
+
+// A local yellow at one flag station, raised, changed or cleared; decided by Meringue from the
+// cars' own positions.
 message StationYellow {
   string stationId = 1;
   string stationName = 2;
