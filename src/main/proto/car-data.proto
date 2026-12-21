@@ -30,6 +30,9 @@ service CarDataService {
   // race control clears every local yellow at a track
   rpc clearLocalYellows(ClearLocalYellowsRequest) returns (ClearLocalYellowsResponse);
 
+  // race control turns local yellow detection off (or back on) at a track until a given time
+  rpc setLocalYellowsOff(SetLocalYellowsOffRequest) returns (SetLocalYellowsOffResponse);
+
 }
 
 message CarDataRequest {
@@ -160,3 +163,17 @@ message RaceParticipant {
   string teamName = 2;
 }
 
+message SetLocalYellowsOffRequest {
+  string trackCode = 1;
+  // the same short-lived race-control token as ClearLocalYellowsRequest
+  string token = 2;
+  // epoch ms until which detection is off at this track; 0 (or the past) turns it back on
+  int64 offUntil = 3;
+}
+
+message SetLocalYellowsOffResponse {
+  // the track it now applies to, repeated from the request so a client can check it
+  string trackCode = 1;
+  // what Meringue now holds: epoch ms until which detection is off, 0 when it's on
+  int64 offUntil = 2;
+}

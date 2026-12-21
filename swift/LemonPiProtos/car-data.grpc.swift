@@ -111,6 +111,19 @@ public enum CarDataService: Sendable {
                 type: .unary
             )
         }
+        /// Namespace for "setLocalYellowsOff" metadata.
+        public enum setLocalYellowsOff: Sendable {
+            /// Request type for "setLocalYellowsOff".
+            public typealias Input = SetLocalYellowsOffRequest
+            /// Response type for "setLocalYellowsOff".
+            public typealias Output = SetLocalYellowsOffResponse
+            /// Descriptor for "setLocalYellowsOff".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "CarDataService"),
+                method: "setLocalYellowsOff",
+                type: .unary
+            )
+        }
         /// Descriptors for all methods in the "CarDataService" service.
         public static let descriptors: [GRPCCore.MethodDescriptor] = [
             ping.descriptor,
@@ -119,7 +132,8 @@ public enum CarDataService: Sendable {
             getRaceField.descriptor,
             streamCarPositionsAtTrack.descriptor,
             streamRaceEvents.descriptor,
-            clearLocalYellows.descriptor
+            clearLocalYellows.descriptor,
+            setLocalYellowsOff.descriptor
         ]
     }
 }
@@ -259,6 +273,24 @@ extension CarDataService {
             request: GRPCCore.StreamingServerRequest<ClearLocalYellowsRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<ClearLocalYellowsResponse>
+
+        /// Handle the "setLocalYellowsOff" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control turns local yellow detection off (or back on) at a track until a given time
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `SetLocalYellowsOffRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `SetLocalYellowsOffResponse` messages.
+        func setLocalYellowsOff(
+            request: GRPCCore.StreamingServerRequest<SetLocalYellowsOffRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<SetLocalYellowsOffResponse>
     }
 
     /// Service protocol for the "CarDataService" service.
@@ -382,6 +414,24 @@ extension CarDataService {
             request: GRPCCore.ServerRequest<ClearLocalYellowsRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<ClearLocalYellowsResponse>
+
+        /// Handle the "setLocalYellowsOff" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control turns local yellow detection off (or back on) at a track until a given time
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `SetLocalYellowsOffRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `SetLocalYellowsOffResponse` message.
+        func setLocalYellowsOff(
+            request: GRPCCore.ServerRequest<SetLocalYellowsOffRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<SetLocalYellowsOffResponse>
     }
 
     /// Simple service protocol for the "CarDataService" service.
@@ -506,6 +556,24 @@ extension CarDataService {
             request: ClearLocalYellowsRequest,
             context: GRPCCore.ServerContext
         ) async throws -> ClearLocalYellowsResponse
+
+        /// Handle the "setLocalYellowsOff" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control turns local yellow detection off (or back on) at a track until a given time
+        ///
+        /// - Parameters:
+        ///   - request: A `SetLocalYellowsOffRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `SetLocalYellowsOffResponse` to respond with.
+        func setLocalYellowsOff(
+            request: SetLocalYellowsOffRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> SetLocalYellowsOffResponse
     }
 }
 
@@ -590,6 +658,17 @@ extension CarDataService.StreamingServiceProtocol {
                 )
             }
         )
+        router.registerHandler(
+            forMethod: CarDataService.Method.setLocalYellowsOff.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<SetLocalYellowsOffRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<SetLocalYellowsOffResponse>(),
+            handler: { request, context in
+                try await self.setLocalYellowsOff(
+                    request: request,
+                    context: context
+                )
+            }
+        )
     }
 }
 
@@ -667,6 +746,17 @@ extension CarDataService.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<ClearLocalYellowsResponse> {
         let response = try await self.clearLocalYellows(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    public func setLocalYellowsOff(
+        request: GRPCCore.StreamingServerRequest<SetLocalYellowsOffRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<SetLocalYellowsOffResponse> {
+        let response = try await self.setLocalYellowsOff(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -773,6 +863,19 @@ extension CarDataService.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<ClearLocalYellowsResponse> {
         return GRPCCore.ServerResponse<ClearLocalYellowsResponse>(
             message: try await self.clearLocalYellows(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    public func setLocalYellowsOff(
+        request: GRPCCore.ServerRequest<SetLocalYellowsOffRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<SetLocalYellowsOffResponse> {
+        return GRPCCore.ServerResponse<SetLocalYellowsOffResponse>(
+            message: try await self.setLocalYellowsOff(
                 request: request.message,
                 context: context
             ),
@@ -937,6 +1040,29 @@ extension CarDataService {
             deserializer: some GRPCCore.MessageDeserializer<ClearLocalYellowsResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ClearLocalYellowsResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "setLocalYellowsOff" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control turns local yellow detection off (or back on) at a track until a given time
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `SetLocalYellowsOffRequest` message.
+        ///   - serializer: A serializer for `SetLocalYellowsOffRequest` messages.
+        ///   - deserializer: A deserializer for `SetLocalYellowsOffResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func setLocalYellowsOff<Result>(
+            request: GRPCCore.ClientRequest<SetLocalYellowsOffRequest>,
+            serializer: some GRPCCore.MessageSerializer<SetLocalYellowsOffRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<SetLocalYellowsOffResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SetLocalYellowsOffResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
     }
 
@@ -1175,6 +1301,40 @@ extension CarDataService {
                 onResponse: handleResponse
             )
         }
+
+        /// Call the "setLocalYellowsOff" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control turns local yellow detection off (or back on) at a track until a given time
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `SetLocalYellowsOffRequest` message.
+        ///   - serializer: A serializer for `SetLocalYellowsOffRequest` messages.
+        ///   - deserializer: A deserializer for `SetLocalYellowsOffResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func setLocalYellowsOff<Result>(
+            request: GRPCCore.ClientRequest<SetLocalYellowsOffRequest>,
+            serializer: some GRPCCore.MessageSerializer<SetLocalYellowsOffRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<SetLocalYellowsOffResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SetLocalYellowsOffResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: CarDataService.Method.setLocalYellowsOff.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
     }
 }
 
@@ -1356,6 +1516,35 @@ extension CarDataService.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<ClearLocalYellowsRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<ClearLocalYellowsResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "setLocalYellowsOff" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > race control turns local yellow detection off (or back on) at a track until a given time
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `SetLocalYellowsOffRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func setLocalYellowsOff<Result>(
+        request: GRPCCore.ClientRequest<SetLocalYellowsOffRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SetLocalYellowsOffResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.setLocalYellowsOff(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<SetLocalYellowsOffRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<SetLocalYellowsOffResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -1567,6 +1756,39 @@ extension CarDataService.ClientProtocol {
             metadata: metadata
         )
         return try await self.clearLocalYellows(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "setLocalYellowsOff" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > race control turns local yellow detection off (or back on) at a track until a given time
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func setLocalYellowsOff<Result>(
+        _ message: SetLocalYellowsOffRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<SetLocalYellowsOffResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<SetLocalYellowsOffRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.setLocalYellowsOff(
             request: request,
             options: options,
             onResponse: handleResponse
