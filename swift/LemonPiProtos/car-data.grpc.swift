@@ -85,6 +85,19 @@ public enum CarDataService: Sendable {
                 type: .serverStreaming
             )
         }
+        /// Namespace for "streamLocalYellows" metadata.
+        public enum streamLocalYellows: Sendable {
+            /// Request type for "streamLocalYellows".
+            public typealias Input = LocalYellowsRequest
+            /// Response type for "streamLocalYellows".
+            public typealias Output = StationYellow
+            /// Descriptor for "streamLocalYellows".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "CarDataService"),
+                method: "streamLocalYellows",
+                type: .serverStreaming
+            )
+        }
         /// Namespace for "clearLocalYellows" metadata.
         public enum clearLocalYellows: Sendable {
             /// Request type for "clearLocalYellows".
@@ -105,6 +118,7 @@ public enum CarDataService: Sendable {
             streamCarData.descriptor,
             getRaceField.descriptor,
             streamCarPositionsAtTrack.descriptor,
+            streamLocalYellows.descriptor,
             clearLocalYellows.descriptor
         ]
     }
@@ -206,6 +220,25 @@ extension CarDataService {
             request: GRPCCore.StreamingServerRequest<CarPositionDataRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<CarPositionDataResponse>
+
+        /// Handle the "streamLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > every local yellow at a track: the ones up now first, then each change as it happens.
+        /// > The track is the context: cars come and go, the stream doesn't follow any of them.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `LocalYellowsRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `StationYellow` messages.
+        func streamLocalYellows(
+            request: GRPCCore.StreamingServerRequest<LocalYellowsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<StationYellow>
 
         /// Handle the "clearLocalYellows" method.
         ///
@@ -309,6 +342,25 @@ extension CarDataService {
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<CarPositionDataResponse>
 
+        /// Handle the "streamLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > every local yellow at a track: the ones up now first, then each change as it happens.
+        /// > The track is the context: cars come and go, the stream doesn't follow any of them.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `LocalYellowsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `StationYellow` messages.
+        func streamLocalYellows(
+            request: GRPCCore.ServerRequest<LocalYellowsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<StationYellow>
+
         /// Handle the "clearLocalYellows" method.
         ///
         /// > Source IDL Documentation:
@@ -411,6 +463,26 @@ extension CarDataService {
             context: GRPCCore.ServerContext
         ) async throws
 
+        /// Handle the "streamLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > every local yellow at a track: the ones up now first, then each change as it happens.
+        /// > The track is the context: cars come and go, the stream doesn't follow any of them.
+        ///
+        /// - Parameters:
+        ///   - request: A `LocalYellowsRequest` message.
+        ///   - response: A response stream of `StationYellow` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        func streamLocalYellows(
+            request: LocalYellowsRequest,
+            response: GRPCCore.RPCWriter<StationYellow>,
+            context: GRPCCore.ServerContext
+        ) async throws
+
         /// Handle the "clearLocalYellows" method.
         ///
         /// > Source IDL Documentation:
@@ -491,6 +563,17 @@ extension CarDataService.StreamingServiceProtocol {
             }
         )
         router.registerHandler(
+            forMethod: CarDataService.Method.streamLocalYellows.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<LocalYellowsRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<StationYellow>(),
+            handler: { request, context in
+                try await self.streamLocalYellows(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
             forMethod: CarDataService.Method.clearLocalYellows.descriptor,
             deserializer: GRPCProtobuf.ProtobufDeserializer<ClearLocalYellowsRequest>(),
             serializer: GRPCProtobuf.ProtobufSerializer<ClearLocalYellowsResponse>(),
@@ -556,6 +639,17 @@ extension CarDataService.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<CarPositionDataResponse> {
         let response = try await self.streamCarPositionsAtTrack(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return response
+    }
+
+    public func streamLocalYellows(
+        request: GRPCCore.StreamingServerRequest<LocalYellowsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<StationYellow> {
+        let response = try await self.streamLocalYellows(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -641,6 +735,23 @@ extension CarDataService.SimpleServiceProtocol {
             metadata: [:],
             producer: { writer in
                 try await self.streamCarPositionsAtTrack(
+                    request: request.message,
+                    response: writer,
+                    context: context
+                )
+                return [:]
+            }
+        )
+    }
+
+    public func streamLocalYellows(
+        request: GRPCCore.ServerRequest<LocalYellowsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<StationYellow> {
+        return GRPCCore.StreamingServerResponse<StationYellow>(
+            metadata: [:],
+            producer: { writer in
+                try await self.streamLocalYellows(
                     request: request.message,
                     response: writer,
                     context: context
@@ -771,6 +882,30 @@ extension CarDataService {
             deserializer: some GRPCCore.MessageDeserializer<CarPositionDataResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<CarPositionDataResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "streamLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > every local yellow at a track: the ones up now first, then each change as it happens.
+        /// > The track is the context: cars come and go, the stream doesn't follow any of them.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `LocalYellowsRequest` message.
+        ///   - serializer: A serializer for `LocalYellowsRequest` messages.
+        ///   - deserializer: A deserializer for `StationYellow` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func streamLocalYellows<Result>(
+            request: GRPCCore.ClientRequest<LocalYellowsRequest>,
+            serializer: some GRPCCore.MessageSerializer<LocalYellowsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<StationYellow>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<StationYellow>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "clearLocalYellows" method.
@@ -964,6 +1099,39 @@ extension CarDataService {
             )
         }
 
+        /// Call the "streamLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > every local yellow at a track: the ones up now first, then each change as it happens.
+        /// > The track is the context: cars come and go, the stream doesn't follow any of them.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `LocalYellowsRequest` message.
+        ///   - serializer: A serializer for `LocalYellowsRequest` messages.
+        ///   - deserializer: A deserializer for `StationYellow` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func streamLocalYellows<Result>(
+            request: GRPCCore.ClientRequest<LocalYellowsRequest>,
+            serializer: some GRPCCore.MessageSerializer<LocalYellowsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<StationYellow>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<StationYellow>) async throws -> Result
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.serverStreaming(
+                request: request,
+                descriptor: CarDataService.Method.streamLocalYellows.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
         /// Call the "clearLocalYellows" method.
         ///
         /// > Source IDL Documentation:
@@ -1119,6 +1287,34 @@ extension CarDataService.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<CarPositionDataRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<CarPositionDataResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "streamLocalYellows" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > every local yellow at a track: the ones up now first, then each change as it happens.
+    /// > The track is the context: cars come and go, the stream doesn't follow any of them.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `LocalYellowsRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func streamLocalYellows<Result>(
+        request: GRPCCore.ClientRequest<LocalYellowsRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<StationYellow>) async throws -> Result
+    ) async throws -> Result where Result: Sendable {
+        try await self.streamLocalYellows(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<LocalYellowsRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<StationYellow>(),
             options: options,
             onResponse: handleResponse
         )
@@ -1292,6 +1488,38 @@ extension CarDataService.ClientProtocol {
             metadata: metadata
         )
         return try await self.streamCarPositionsAtTrack(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "streamLocalYellows" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > every local yellow at a track: the ones up now first, then each change as it happens.
+    /// > The track is the context: cars come and go, the stream doesn't follow any of them.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func streamLocalYellows<Result>(
+        _ message: LocalYellowsRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<StationYellow>) async throws -> Result
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<LocalYellowsRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.streamLocalYellows(
             request: request,
             options: options,
             onResponse: handleResponse
