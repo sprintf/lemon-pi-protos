@@ -96,6 +96,8 @@ message RaceEvent {
   int64 timestamp = 1;
   // increases by one per event at this track while Meringue runs; restarts when Meringue does
   int64 seq = 2;
+  // the track this event belongs to, repeated from the request so a client can check it
+  string trackCode = 3;
   oneof event {
     RaceFlagChange flag = 10;
     StationYellow stationYellow = 11;
@@ -132,6 +134,8 @@ message ClearLocalYellowsRequest {
 message ClearLocalYellowsResponse {
   // how many stations' yellows were cleared
   int32 cleared = 1;
+  // the track that was cleared, repeated from the request so a client can check it
+  string trackCode = 2;
 }
 
 message PitLane {
