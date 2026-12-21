@@ -21,9 +21,11 @@ service CarDataService {
 
   rpc streamCarPositionsAtTrack(CarPositionDataRequest) returns (stream CarPositionDataResponse);
 
-  // every local yellow at a track: the ones up now first, then each change as it happens.
-  // The track is the context: cars come and go, the stream doesn't follow any of them.
-  rpc streamLocalYellows(LocalYellowsRequest) returns (stream StationYellow);
+  // what happens to the race at a track (flags, local yellows; later lead changes, black
+  // flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+  // A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+  // then each event as it happens.
+  rpc streamRaceEvents(RaceEventsRequest) returns (stream RaceEvent);
 
   // race control clears every local yellow at a track
   rpc clearLocalYellows(ClearLocalYellowsRequest) returns (ClearLocalYellowsResponse);
@@ -85,8 +87,24 @@ message CarPositionDataResponse {
   }
 }
 
-message LocalYellowsRequest {
+message RaceEventsRequest {
   string trackCode = 1;
+}
+
+message RaceEvent {
+  // when it happened, epoch ms; the race-as-it-stands events a new subscriber gets first keep theirs
+  int64 timestamp = 1;
+  // increases by one per event at this track while Meringue runs; restarts when Meringue does
+  int64 seq = 2;
+  oneof event {
+    RaceFlagChange flag = 10;
+    StationYellow stationYellow = 11;
+  }
+}
+
+// the whole race's flag, from the timing feed: green, full-course yellow, red, finish
+message RaceFlagChange {
+  RaceFlagStatus status = 1;
 }
 
 // A local yellow at one flag station, raised, changed or cleared; decided by Meringue from the
