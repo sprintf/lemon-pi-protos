@@ -275,6 +275,9 @@ public nonisolated struct RaceEvent: Sendable {
   /// increases by one per event at this track while Meringue runs; restarts when Meringue does
   public var seq: Int64 = 0
 
+  /// the track this event belongs to, repeated from the request so a client can check it
+  public var trackCode: String = String()
+
   public var event: RaceEvent.OneOf_Event? = nil
 
   public var flag: RaceFlagChange {
@@ -368,6 +371,9 @@ public nonisolated struct ClearLocalYellowsResponse: Sendable {
 
   /// how many stations' yellows were cleared
   public var cleared: Int32 = 0
+
+  /// the track that was cleared, repeated from the request so a client can check it
+  public var trackCode: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -884,7 +890,7 @@ nonisolated extension RaceEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension RaceEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "RaceEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}timestamp\0\u{1}seq\0\u{2}\u{8}flag\0\u{1}stationYellow\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}timestamp\0\u{1}seq\0\u{1}trackCode\0\u{2}\u{7}flag\0\u{1}stationYellow\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -894,6 +900,7 @@ nonisolated extension RaceEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularInt64Field(value: &self.timestamp) }()
       case 2: try { try decoder.decodeSingularInt64Field(value: &self.seq) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.trackCode) }()
       case 10: try {
         var v: RaceFlagChange?
         var hadOneofValue = false
@@ -936,6 +943,9 @@ nonisolated extension RaceEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if self.seq != 0 {
       try visitor.visitSingularInt64Field(value: self.seq, fieldNumber: 2)
     }
+    if !self.trackCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.trackCode, fieldNumber: 3)
+    }
     switch self.event {
     case .flag?: try {
       guard case .flag(let v)? = self.event else { preconditionFailure() }
@@ -953,6 +963,7 @@ nonisolated extension RaceEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   public static func ==(lhs: RaceEvent, rhs: RaceEvent) -> Bool {
     if lhs.timestamp != rhs.timestamp {return false}
     if lhs.seq != rhs.seq {return false}
+    if lhs.trackCode != rhs.trackCode {return false}
     if lhs.event != rhs.event {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1081,7 +1092,7 @@ nonisolated extension ClearLocalYellowsRequest: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension ClearLocalYellowsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "ClearLocalYellowsResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cleared\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cleared\0\u{1}trackCode\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1090,6 +1101,7 @@ nonisolated extension ClearLocalYellowsResponse: SwiftProtobuf.Message, SwiftPro
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularInt32Field(value: &self.cleared) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.trackCode) }()
       default: break
       }
     }
@@ -1099,11 +1111,15 @@ nonisolated extension ClearLocalYellowsResponse: SwiftProtobuf.Message, SwiftPro
     if self.cleared != 0 {
       try visitor.visitSingularInt32Field(value: self.cleared, fieldNumber: 1)
     }
+    if !self.trackCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.trackCode, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: ClearLocalYellowsResponse, rhs: ClearLocalYellowsResponse) -> Bool {
     if lhs.cleared != rhs.cleared {return false}
+    if lhs.trackCode != rhs.trackCode {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
