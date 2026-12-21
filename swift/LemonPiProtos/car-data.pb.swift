@@ -236,6 +236,16 @@ public nonisolated struct CarPositionDataResponse: Sendable {
     set {update = .pitLane(newValue)}
   }
 
+  /// a flag station's local yellow was raised, changed or cleared; carNumber is empty.
+  /// On connecting, the stream first sends every yellow currently up.
+  public var stationYellow: StationYellow {
+    get {
+      if case .stationYellow(let v)? = update {return v}
+      return StationYellow()
+    }
+    set {update = .stationYellow(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Update: Equatable, Sendable {
@@ -246,8 +256,67 @@ public nonisolated struct CarPositionDataResponse: Sendable {
     case lap(LapStanding)
     /// the car crossed the pit-in (true) or pit-out (false) line, as the car itself detects it
     case pitLane(PitLane)
+    /// a flag station's local yellow was raised, changed or cleared; carNumber is empty.
+    /// On connecting, the stream first sends every yellow currently up.
+    case stationYellow(StationYellow)
 
   }
+
+  public init() {}
+}
+
+/// A local yellow at one flag station, decided by Meringue from the cars' own positions.
+public nonisolated struct StationYellow: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var stationID: String = String()
+
+  public var stationName: String = String()
+
+  /// false: this station's yellow has cleared
+  public var active: Bool = false
+
+  /// 0..1; 1 when a car is stopped on track there
+  public var certainty: Float = 0
+
+  /// cars stopped on track within this station's area
+  public var stoppedCars: [String] = []
+
+  /// car -> its time through this station as a multiple of its own usual time (1.5 = 50% slower)
+  public var slowCars: Dictionary<String,Float> = [:]
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct ClearLocalYellowsRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var trackCode: String = String()
+
+  /// a short-lived race-control token: the website signs it with the shared secret once it has
+  /// checked that the user is an admin or on the race-control list
+  public var token: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct ClearLocalYellowsResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// how many stations' yellows were cleared
+  public var cleared: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
@@ -626,7 +695,7 @@ nonisolated extension CarPositionDataRequest: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension CarPositionDataResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "CarPositionDataResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}carNumber\0\u{1}position\0\u{1}sector\0\u{1}lap\0\u{1}pitLane\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}carNumber\0\u{1}position\0\u{1}sector\0\u{1}lap\0\u{1}pitLane\0\u{1}stationYellow\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -687,6 +756,19 @@ nonisolated extension CarPositionDataResponse: SwiftProtobuf.Message, SwiftProto
           self.update = .pitLane(v)
         }
       }()
+      case 6: try {
+        var v: StationYellow?
+        var hadOneofValue = false
+        if let current = self.update {
+          hadOneofValue = true
+          if case .stationYellow(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.update = .stationYellow(v)
+        }
+      }()
       default: break
       }
     }
@@ -717,6 +799,10 @@ nonisolated extension CarPositionDataResponse: SwiftProtobuf.Message, SwiftProto
       guard case .pitLane(let v)? = self.update else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     }()
+    case .stationYellow?: try {
+      guard case .stationYellow(let v)? = self.update else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -725,6 +811,126 @@ nonisolated extension CarPositionDataResponse: SwiftProtobuf.Message, SwiftProto
   public static func ==(lhs: CarPositionDataResponse, rhs: CarPositionDataResponse) -> Bool {
     if lhs.carNumber != rhs.carNumber {return false}
     if lhs.update != rhs.update {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension StationYellow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "StationYellow"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stationId\0\u{1}stationName\0\u{1}active\0\u{1}certainty\0\u{1}stoppedCars\0\u{1}slowCars\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.stationID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.stationName) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.active) }()
+      case 4: try { try decoder.decodeSingularFloatField(value: &self.certainty) }()
+      case 5: try { try decoder.decodeRepeatedStringField(value: &self.stoppedCars) }()
+      case 6: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufFloat>.self, value: &self.slowCars) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.stationID.isEmpty {
+      try visitor.visitSingularStringField(value: self.stationID, fieldNumber: 1)
+    }
+    if !self.stationName.isEmpty {
+      try visitor.visitSingularStringField(value: self.stationName, fieldNumber: 2)
+    }
+    if self.active != false {
+      try visitor.visitSingularBoolField(value: self.active, fieldNumber: 3)
+    }
+    if self.certainty.bitPattern != 0 {
+      try visitor.visitSingularFloatField(value: self.certainty, fieldNumber: 4)
+    }
+    if !self.stoppedCars.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.stoppedCars, fieldNumber: 5)
+    }
+    if !self.slowCars.isEmpty {
+      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufFloat>.self, value: self.slowCars, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: StationYellow, rhs: StationYellow) -> Bool {
+    if lhs.stationID != rhs.stationID {return false}
+    if lhs.stationName != rhs.stationName {return false}
+    if lhs.active != rhs.active {return false}
+    if lhs.certainty != rhs.certainty {return false}
+    if lhs.stoppedCars != rhs.stoppedCars {return false}
+    if lhs.slowCars != rhs.slowCars {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ClearLocalYellowsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "ClearLocalYellowsRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}trackCode\0\u{1}token\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.trackCode) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.token) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.trackCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.trackCode, fieldNumber: 1)
+    }
+    if !self.token.isEmpty {
+      try visitor.visitSingularStringField(value: self.token, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ClearLocalYellowsRequest, rhs: ClearLocalYellowsRequest) -> Bool {
+    if lhs.trackCode != rhs.trackCode {return false}
+    if lhs.token != rhs.token {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ClearLocalYellowsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "ClearLocalYellowsResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cleared\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.cleared) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.cleared != 0 {
+      try visitor.visitSingularInt32Field(value: self.cleared, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ClearLocalYellowsResponse, rhs: ClearLocalYellowsResponse) -> Bool {
+    if lhs.cleared != rhs.cleared {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
