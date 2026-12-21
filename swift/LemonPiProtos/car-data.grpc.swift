@@ -85,13 +85,41 @@ public enum CarDataService: Sendable {
                 type: .serverStreaming
             )
         }
+        /// Namespace for "streamRaceEvents" metadata.
+        public enum streamRaceEvents: Sendable {
+            /// Request type for "streamRaceEvents".
+            public typealias Input = RaceEventsRequest
+            /// Response type for "streamRaceEvents".
+            public typealias Output = RaceEvent
+            /// Descriptor for "streamRaceEvents".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "CarDataService"),
+                method: "streamRaceEvents",
+                type: .serverStreaming
+            )
+        }
+        /// Namespace for "clearLocalYellows" metadata.
+        public enum clearLocalYellows: Sendable {
+            /// Request type for "clearLocalYellows".
+            public typealias Input = ClearLocalYellowsRequest
+            /// Response type for "clearLocalYellows".
+            public typealias Output = ClearLocalYellowsResponse
+            /// Descriptor for "clearLocalYellows".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "CarDataService"),
+                method: "clearLocalYellows",
+                type: .unary
+            )
+        }
         /// Descriptors for all methods in the "CarDataService" service.
         public static let descriptors: [GRPCCore.MethodDescriptor] = [
             ping.descriptor,
             getCarData.descriptor,
             streamCarData.descriptor,
             getRaceField.descriptor,
-            streamCarPositionsAtTrack.descriptor
+            streamCarPositionsAtTrack.descriptor,
+            streamRaceEvents.descriptor,
+            clearLocalYellows.descriptor
         ]
     }
 }
@@ -192,6 +220,45 @@ extension CarDataService {
             request: GRPCCore.StreamingServerRequest<CarPositionDataRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<CarPositionDataResponse>
+
+        /// Handle the "streamRaceEvents" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > what happens to the race at a track (flags, local yellows; later lead changes, black
+        /// > flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+        /// > A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+        /// > then each event as it happens.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `RaceEventsRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `RaceEvent` messages.
+        func streamRaceEvents(
+            request: GRPCCore.StreamingServerRequest<RaceEventsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<RaceEvent>
+
+        /// Handle the "clearLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control clears every local yellow at a track
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `ClearLocalYellowsRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `ClearLocalYellowsResponse` messages.
+        func clearLocalYellows(
+            request: GRPCCore.StreamingServerRequest<ClearLocalYellowsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<ClearLocalYellowsResponse>
     }
 
     /// Service protocol for the "CarDataService" service.
@@ -276,6 +343,45 @@ extension CarDataService {
             request: GRPCCore.ServerRequest<CarPositionDataRequest>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<CarPositionDataResponse>
+
+        /// Handle the "streamRaceEvents" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > what happens to the race at a track (flags, local yellows; later lead changes, black
+        /// > flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+        /// > A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+        /// > then each event as it happens.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `RaceEventsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `RaceEvent` messages.
+        func streamRaceEvents(
+            request: GRPCCore.ServerRequest<RaceEventsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<RaceEvent>
+
+        /// Handle the "clearLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control clears every local yellow at a track
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ClearLocalYellowsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `ClearLocalYellowsResponse` message.
+        func clearLocalYellows(
+            request: GRPCCore.ServerRequest<ClearLocalYellowsRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<ClearLocalYellowsResponse>
     }
 
     /// Simple service protocol for the "CarDataService" service.
@@ -360,6 +466,46 @@ extension CarDataService {
             response: GRPCCore.RPCWriter<CarPositionDataResponse>,
             context: GRPCCore.ServerContext
         ) async throws
+
+        /// Handle the "streamRaceEvents" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > what happens to the race at a track (flags, local yellows; later lead changes, black
+        /// > flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+        /// > A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+        /// > then each event as it happens.
+        ///
+        /// - Parameters:
+        ///   - request: A `RaceEventsRequest` message.
+        ///   - response: A response stream of `RaceEvent` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        func streamRaceEvents(
+            request: RaceEventsRequest,
+            response: GRPCCore.RPCWriter<RaceEvent>,
+            context: GRPCCore.ServerContext
+        ) async throws
+
+        /// Handle the "clearLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control clears every local yellow at a track
+        ///
+        /// - Parameters:
+        ///   - request: A `ClearLocalYellowsRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `ClearLocalYellowsResponse` to respond with.
+        func clearLocalYellows(
+            request: ClearLocalYellowsRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> ClearLocalYellowsResponse
     }
 }
 
@@ -417,6 +563,28 @@ extension CarDataService.StreamingServiceProtocol {
             serializer: GRPCProtobuf.ProtobufSerializer<CarPositionDataResponse>(),
             handler: { request, context in
                 try await self.streamCarPositionsAtTrack(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: CarDataService.Method.streamRaceEvents.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<RaceEventsRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<RaceEvent>(),
+            handler: { request, context in
+                try await self.streamRaceEvents(
+                    request: request,
+                    context: context
+                )
+            }
+        )
+        router.registerHandler(
+            forMethod: CarDataService.Method.clearLocalYellows.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<ClearLocalYellowsRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<ClearLocalYellowsResponse>(),
+            handler: { request, context in
+                try await self.clearLocalYellows(
                     request: request,
                     context: context
                 )
@@ -481,6 +649,28 @@ extension CarDataService.ServiceProtocol {
             context: context
         )
         return response
+    }
+
+    public func streamRaceEvents(
+        request: GRPCCore.StreamingServerRequest<RaceEventsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<RaceEvent> {
+        let response = try await self.streamRaceEvents(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return response
+    }
+
+    public func clearLocalYellows(
+        request: GRPCCore.StreamingServerRequest<ClearLocalYellowsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<ClearLocalYellowsResponse> {
+        let response = try await self.clearLocalYellows(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
     }
 }
 
@@ -557,6 +747,36 @@ extension CarDataService.SimpleServiceProtocol {
                 )
                 return [:]
             }
+        )
+    }
+
+    public func streamRaceEvents(
+        request: GRPCCore.ServerRequest<RaceEventsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<RaceEvent> {
+        return GRPCCore.StreamingServerResponse<RaceEvent>(
+            metadata: [:],
+            producer: { writer in
+                try await self.streamRaceEvents(
+                    request: request.message,
+                    response: writer,
+                    context: context
+                )
+                return [:]
+            }
+        )
+    }
+
+    public func clearLocalYellows(
+        request: GRPCCore.ServerRequest<ClearLocalYellowsRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<ClearLocalYellowsResponse> {
+        return GRPCCore.ServerResponse<ClearLocalYellowsResponse>(
+            message: try await self.clearLocalYellows(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
         )
     }
 }
@@ -668,6 +888,55 @@ extension CarDataService {
             deserializer: some GRPCCore.MessageDeserializer<CarPositionDataResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<CarPositionDataResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "streamRaceEvents" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > what happens to the race at a track (flags, local yellows; later lead changes, black
+        /// > flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+        /// > A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+        /// > then each event as it happens.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `RaceEventsRequest` message.
+        ///   - serializer: A serializer for `RaceEventsRequest` messages.
+        ///   - deserializer: A deserializer for `RaceEvent` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func streamRaceEvents<Result>(
+            request: GRPCCore.ClientRequest<RaceEventsRequest>,
+            serializer: some GRPCCore.MessageSerializer<RaceEventsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<RaceEvent>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<RaceEvent>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "clearLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control clears every local yellow at a track
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ClearLocalYellowsRequest` message.
+        ///   - serializer: A serializer for `ClearLocalYellowsRequest` messages.
+        ///   - deserializer: A deserializer for `ClearLocalYellowsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func clearLocalYellows<Result>(
+            request: GRPCCore.ClientRequest<ClearLocalYellowsRequest>,
+            serializer: some GRPCCore.MessageSerializer<ClearLocalYellowsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<ClearLocalYellowsResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ClearLocalYellowsResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
     }
 
@@ -837,6 +1106,75 @@ extension CarDataService {
                 onResponse: handleResponse
             )
         }
+
+        /// Call the "streamRaceEvents" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > what happens to the race at a track (flags, local yellows; later lead changes, black
+        /// > flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+        /// > A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+        /// > then each event as it happens.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `RaceEventsRequest` message.
+        ///   - serializer: A serializer for `RaceEventsRequest` messages.
+        ///   - deserializer: A deserializer for `RaceEvent` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func streamRaceEvents<Result>(
+            request: GRPCCore.ClientRequest<RaceEventsRequest>,
+            serializer: some GRPCCore.MessageSerializer<RaceEventsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<RaceEvent>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<RaceEvent>) async throws -> Result
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.serverStreaming(
+                request: request,
+                descriptor: CarDataService.Method.streamRaceEvents.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "clearLocalYellows" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > race control clears every local yellow at a track
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `ClearLocalYellowsRequest` message.
+        ///   - serializer: A serializer for `ClearLocalYellowsRequest` messages.
+        ///   - deserializer: A deserializer for `ClearLocalYellowsResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func clearLocalYellows<Result>(
+            request: GRPCCore.ClientRequest<ClearLocalYellowsRequest>,
+            serializer: some GRPCCore.MessageSerializer<ClearLocalYellowsRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<ClearLocalYellowsResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ClearLocalYellowsResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: CarDataService.Method.clearLocalYellows.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
     }
 }
 
@@ -959,6 +1297,65 @@ extension CarDataService.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<CarPositionDataRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<CarPositionDataResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "streamRaceEvents" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > what happens to the race at a track (flags, local yellows; later lead changes, black
+    /// > flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+    /// > A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+    /// > then each event as it happens.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `RaceEventsRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func streamRaceEvents<Result>(
+        request: GRPCCore.ClientRequest<RaceEventsRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<RaceEvent>) async throws -> Result
+    ) async throws -> Result where Result: Sendable {
+        try await self.streamRaceEvents(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<RaceEventsRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<RaceEvent>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "clearLocalYellows" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > race control clears every local yellow at a track
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `ClearLocalYellowsRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func clearLocalYellows<Result>(
+        request: GRPCCore.ClientRequest<ClearLocalYellowsRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ClearLocalYellowsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.clearLocalYellows(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<ClearLocalYellowsRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<ClearLocalYellowsResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -1103,6 +1500,73 @@ extension CarDataService.ClientProtocol {
             metadata: metadata
         )
         return try await self.streamCarPositionsAtTrack(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "streamRaceEvents" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > what happens to the race at a track (flags, local yellows; later lead changes, black
+    /// > flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+    /// > A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+    /// > then each event as it happens.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func streamRaceEvents<Result>(
+        _ message: RaceEventsRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.StreamingClientResponse<RaceEvent>) async throws -> Result
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<RaceEventsRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.streamRaceEvents(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "clearLocalYellows" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > race control clears every local yellow at a track
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func clearLocalYellows<Result>(
+        _ message: ClearLocalYellowsRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<ClearLocalYellowsResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<ClearLocalYellowsRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.clearLocalYellows(
             request: request,
             options: options,
             onResponse: handleResponse

@@ -21,6 +21,15 @@ service CarDataService {
 
   rpc streamCarPositionsAtTrack(CarPositionDataRequest) returns (stream CarPositionDataResponse);
 
+  // what happens to the race at a track (flags, local yellows; later lead changes, black
+  // flags, commentary), as opposed to a car: what happens to a car stays on the car streams.
+  // A new subscriber first gets the race as it stands (the flag, the local yellows up now),
+  // then each event as it happens.
+  rpc streamRaceEvents(RaceEventsRequest) returns (stream RaceEvent);
+
+  // race control clears every local yellow at a track
+  rpc clearLocalYellows(ClearLocalYellowsRequest) returns (ClearLocalYellowsResponse);
+
 }
 
 message CarDataRequest {
@@ -76,6 +85,57 @@ message CarPositionDataResponse {
     // the car crossed the pit-in (true) or pit-out (false) line, as the car itself detects it
     PitLane pitLane = 5;
   }
+}
+
+message RaceEventsRequest {
+  string trackCode = 1;
+}
+
+message RaceEvent {
+  // when it happened, epoch ms; the race-as-it-stands events a new subscriber gets first keep theirs
+  int64 timestamp = 1;
+  // increases by one per event at this track while Meringue runs; restarts when Meringue does
+  int64 seq = 2;
+  // the track this event belongs to, repeated from the request so a client can check it
+  string trackCode = 3;
+  oneof event {
+    RaceFlagChange flag = 10;
+    StationYellow stationYellow = 11;
+  }
+}
+
+// the whole race's flag, from the timing feed: green, full-course yellow, red, finish
+message RaceFlagChange {
+  RaceFlagStatus status = 1;
+}
+
+// A local yellow at one flag station, raised, changed or cleared; decided by Meringue from the
+// cars' own positions.
+message StationYellow {
+  string stationId = 1;
+  string stationName = 2;
+  // false: this station's yellow has cleared
+  bool active = 3;
+  // 0..1; 1 when a car is stopped on track there
+  float certainty = 4;
+  // cars stopped on track within this station's area
+  repeated string stoppedCars = 5;
+  // car -> its time through this station as a multiple of its own usual time (1.5 = 50% slower)
+  map<string, float> slowCars = 6;
+}
+
+message ClearLocalYellowsRequest {
+  string trackCode = 1;
+  // a short-lived race-control token: the website signs it with the shared secret once it has
+  // checked that the user is an admin or on the race-control list
+  string token = 2;
+}
+
+message ClearLocalYellowsResponse {
+  // how many stations' yellows were cleared
+  int32 cleared = 1;
+  // the track that was cleared, repeated from the request so a client can check it
+  string trackCode = 2;
 }
 
 message PitLane {
