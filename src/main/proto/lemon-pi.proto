@@ -485,7 +485,7 @@ message TrackDetailReply {
    TrackDetail track = 2;   // only with TRACK_DETAIL_NEW
 }
 
-// One layout of one track. Same lines as its entry in tracks.yaml, plus the micro sectors
+// One layout of one track. Same lines as its entry in tracks.yaml, plus the timing gates
 message TrackDetail {
    string code = 1;
    string name = 2;
@@ -502,9 +502,9 @@ message TrackDetail {
    // listed, so 2 lines make 3 sectors. Empty when the track has no sectors
    repeated TrackLine sector_ends = 8;
 
-   // in driving order from start/finish, each starting where the last one ended.
-   // Empty when the track has none yet
-   repeated MicroSector micro_sectors = 9;
+   // for the predictive lap timer: about every 25 m, in driving order. Start/finish is not
+   // one of them. Empty when the track has none yet
+   repeated TrackGate gates = 9;
 
    string attribution = 10;   // credit for the map data, for wherever the app shows it
 }
@@ -521,10 +521,11 @@ message TrackLine {
    string direction = 3;   // which way cars cross it, N, NE ... NW as in tracks.yaml. Empty for sectors
 }
 
-// about 25 m of track
-message MicroSector {
-   string id = 1;   // permanent: the same tarmac keeps its id in every version and layout
-   repeated TrackPoint points = 2;
+// where one micro sector ends and the next starts. The car decides how wide to make it
+message TrackGate {
+   string id = 1;           // permanent: the micro sector starting here, the same in every version and layout
+   TrackPoint center = 2;
+   int32 heading = 3;       // the way cars go through it, degrees clockwise from true north, 0 to 359
 }
 
 // the driver saw something that needs a local yellow, e.g. a car off or stopped.
