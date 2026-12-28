@@ -161,6 +161,45 @@ public nonisolated enum GpsBatchStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+/// proto3 default is 0, so a reply the car cannot read never replaces its track
+public nonisolated enum TrackDetailStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+
+  /// it has the right one, or the server has nothing better
+  case trackDetailKeep // = 0
+
+  /// switch to the one in this reply
+  case trackDetailNew // = 1
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .trackDetailKeep
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .trackDetailKeep
+    case 1: self = .trackDetailNew
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .trackDetailKeep: return 0
+    case .trackDetailNew: return 1
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [TrackDetailStatus] = [
+    .trackDetailKeep,
+    .trackDetailNew,
+  ]
+
+}
+
 public nonisolated struct CarNumber: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -906,6 +945,215 @@ public nonisolated struct GpsBatchAck: Sendable {
   public init() {}
 }
 
+/// The track itself is the one the car signed in with
+public nonisolated struct TrackDetailRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// where the car is now
+  public var position: GpsPosition {
+    get {_position ?? GpsPosition()}
+    set {_position = newValue}
+  }
+  /// Returns true if `position` has been explicitly set.
+  public var hasPosition: Bool {self._position != nil}
+  /// Clears the value of `position`. Subsequent reads from it will return its default value.
+  public mutating func clearPosition() {self._position = nil}
+
+  /// TrackDetail.version of the one it has, empty if none
+  public var version: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _position: GpsPosition? = nil
+}
+
+public nonisolated struct TrackDetailReply: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var status: TrackDetailStatus = .trackDetailKeep
+
+  /// only with TRACK_DETAIL_NEW
+  public var track: TrackDetail {
+    get {_track ?? TrackDetail()}
+    set {_track = newValue}
+  }
+  /// Returns true if `track` has been explicitly set.
+  public var hasTrack: Bool {self._track != nil}
+  /// Clears the value of `track`. Subsequent reads from it will return its default value.
+  public mutating func clearTrack() {self._track = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _track: TrackDetail? = nil
+}
+
+/// One layout of one track. Same lines as its entry in tracks.yaml, plus the timing gates
+public nonisolated struct TrackDetail: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var code: String {
+    get {_storage._code}
+    set {_uniqueStorage()._code = newValue}
+  }
+
+  public var name: String {
+    get {_storage._name}
+    set {_uniqueStorage()._name = newValue}
+  }
+
+  public var layout: String {
+    get {_storage._layout}
+    set {_uniqueStorage()._layout = newValue}
+  }
+
+  /// a fingerprint of the content: only good for "same or different", never newer or older
+  public var version: String {
+    get {_storage._version}
+    set {_uniqueStorage()._version = newValue}
+  }
+
+  public var startFinish: TrackLine {
+    get {_storage._startFinish ?? TrackLine()}
+    set {_uniqueStorage()._startFinish = newValue}
+  }
+  /// Returns true if `startFinish` has been explicitly set.
+  public var hasStartFinish: Bool {_storage._startFinish != nil}
+  /// Clears the value of `startFinish`. Subsequent reads from it will return its default value.
+  public mutating func clearStartFinish() {_uniqueStorage()._startFinish = nil}
+
+  /// these two are unset when the track has none
+  public var pitIn: TrackLine {
+    get {_storage._pitIn ?? TrackLine()}
+    set {_uniqueStorage()._pitIn = newValue}
+  }
+  /// Returns true if `pitIn` has been explicitly set.
+  public var hasPitIn: Bool {_storage._pitIn != nil}
+  /// Clears the value of `pitIn`. Subsequent reads from it will return its default value.
+  public mutating func clearPitIn() {_uniqueStorage()._pitIn = nil}
+
+  public var pitOut: TrackLine {
+    get {_storage._pitOut ?? TrackLine()}
+    set {_uniqueStorage()._pitOut = newValue}
+  }
+  /// Returns true if `pitOut` has been explicitly set.
+  public var hasPitOut: Bool {_storage._pitOut != nil}
+  /// Clears the value of `pitOut`. Subsequent reads from it will return its default value.
+  public mutating func clearPitOut() {_uniqueStorage()._pitOut = nil}
+
+  /// where each sector ends, S1 first. The last one ends at start/finish and is not
+  /// listed, so 2 lines make 3 sectors. Empty when the track has no sectors
+  public var sectorEnds: [TrackLine] {
+    get {_storage._sectorEnds}
+    set {_uniqueStorage()._sectorEnds = newValue}
+  }
+
+  /// for the predictive lap timer: about every 25 m, in driving order. Start/finish is not
+  /// one of them. Empty when the track has none yet
+  public var gates: [TrackGate] {
+    get {_storage._gates}
+    set {_uniqueStorage()._gates = newValue}
+  }
+
+  /// credit for the map data, for wherever the app shows it
+  public var attribution: String {
+    get {_storage._attribution}
+    set {_uniqueStorage()._attribution = newValue}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// degrees x 10,000,000: a float is only good to about a metre
+public nonisolated struct TrackPoint: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var latE7: Int32 = 0
+
+  public var longE7: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct TrackLine: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var from: TrackPoint {
+    get {_from ?? TrackPoint()}
+    set {_from = newValue}
+  }
+  /// Returns true if `from` has been explicitly set.
+  public var hasFrom: Bool {self._from != nil}
+  /// Clears the value of `from`. Subsequent reads from it will return its default value.
+  public mutating func clearFrom() {self._from = nil}
+
+  public var to: TrackPoint {
+    get {_to ?? TrackPoint()}
+    set {_to = newValue}
+  }
+  /// Returns true if `to` has been explicitly set.
+  public var hasTo: Bool {self._to != nil}
+  /// Clears the value of `to`. Subsequent reads from it will return its default value.
+  public mutating func clearTo() {self._to = nil}
+
+  /// which way cars cross it, N, NE ... NW as in tracks.yaml. Empty for sectors
+  public var direction: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _from: TrackPoint? = nil
+  fileprivate var _to: TrackPoint? = nil
+}
+
+/// where one micro sector ends and the next starts. The car decides how wide to make it
+public nonisolated struct TrackGate: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// permanent: the micro sector starting here, the same in every version and layout
+  public var id: String = String()
+
+  public var center: TrackPoint {
+    get {_center ?? TrackPoint()}
+    set {_center = newValue}
+  }
+  /// Returns true if `center` has been explicitly set.
+  public var hasCenter: Bool {self._center != nil}
+  /// Clears the value of `center`. Subsequent reads from it will return its default value.
+  public mutating func clearCenter() {self._center = nil}
+
+  /// the way cars go through it, degrees clockwise from true north, 0 to 359
+  public var heading: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _center: TrackPoint? = nil
+}
+
 /// the driver saw something that needs a local yellow, e.g. a car off or stopped.
 /// timestamp is when the driver reported it
 public nonisolated struct LocalYellow: Sendable {
@@ -1255,6 +1503,10 @@ nonisolated extension OfflineReason: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension GpsBatchStatus: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0GPS_BATCH_UNKNOWN\0\u{1}GPS_BATCH_STORED\0\u{1}GPS_BATCH_DUPLICATE\0\u{1}GPS_BATCH_REJECTED\0")
+}
+
+nonisolated extension TrackDetailStatus: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TRACK_DETAIL_KEEP\0\u{1}TRACK_DETAIL_NEW\0")
 }
 
 nonisolated extension CarNumber: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -2803,6 +3055,340 @@ nonisolated extension GpsBatchAck: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.batchID != rhs.batchID {return false}
     if lhs.status != rhs.status {return false}
     if lhs.reason != rhs.reason {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension TrackDetailRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "TrackDetailRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}position\0\u{1}version\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._position) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.version) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._position {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.version.isEmpty {
+      try visitor.visitSingularStringField(value: self.version, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: TrackDetailRequest, rhs: TrackDetailRequest) -> Bool {
+    if lhs._position != rhs._position {return false}
+    if lhs.version != rhs.version {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension TrackDetailReply: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "TrackDetailReply"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0\u{1}track\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._track) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.status != .trackDetailKeep {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 1)
+    }
+    try { if let v = self._track {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: TrackDetailReply, rhs: TrackDetailReply) -> Bool {
+    if lhs.status != rhs.status {return false}
+    if lhs._track != rhs._track {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension TrackDetail: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "TrackDetail"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}name\0\u{1}layout\0\u{1}version\0\u{3}start_finish\0\u{3}pit_in\0\u{3}pit_out\0\u{3}sector_ends\0\u{1}gates\0\u{1}attribution\0")
+
+  fileprivate class _StorageClass {
+    var _code: String = String()
+    var _name: String = String()
+    var _layout: String = String()
+    var _version: String = String()
+    var _startFinish: TrackLine? = nil
+    var _pitIn: TrackLine? = nil
+    var _pitOut: TrackLine? = nil
+    var _sectorEnds: [TrackLine] = []
+    var _gates: [TrackGate] = []
+    var _attribution: String = String()
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _code = source._code
+      _name = source._name
+      _layout = source._layout
+      _version = source._version
+      _startFinish = source._startFinish
+      _pitIn = source._pitIn
+      _pitOut = source._pitOut
+      _sectorEnds = source._sectorEnds
+      _gates = source._gates
+      _attribution = source._attribution
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._code) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._name) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._layout) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._version) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._startFinish) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._pitIn) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._pitOut) }()
+        case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._sectorEnds) }()
+        case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._gates) }()
+        case 10: try { try decoder.decodeSingularStringField(value: &_storage._attribution) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._code.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._code, fieldNumber: 1)
+      }
+      if !_storage._name.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._name, fieldNumber: 2)
+      }
+      if !_storage._layout.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._layout, fieldNumber: 3)
+      }
+      if !_storage._version.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._version, fieldNumber: 4)
+      }
+      try { if let v = _storage._startFinish {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._pitIn {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
+      try { if let v = _storage._pitOut {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
+      if !_storage._sectorEnds.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._sectorEnds, fieldNumber: 8)
+      }
+      if !_storage._gates.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._gates, fieldNumber: 9)
+      }
+      if !_storage._attribution.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._attribution, fieldNumber: 10)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: TrackDetail, rhs: TrackDetail) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._code != rhs_storage._code {return false}
+        if _storage._name != rhs_storage._name {return false}
+        if _storage._layout != rhs_storage._layout {return false}
+        if _storage._version != rhs_storage._version {return false}
+        if _storage._startFinish != rhs_storage._startFinish {return false}
+        if _storage._pitIn != rhs_storage._pitIn {return false}
+        if _storage._pitOut != rhs_storage._pitOut {return false}
+        if _storage._sectorEnds != rhs_storage._sectorEnds {return false}
+        if _storage._gates != rhs_storage._gates {return false}
+        if _storage._attribution != rhs_storage._attribution {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension TrackPoint: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "TrackPoint"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}lat_e7\0\u{3}long_e7\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularSFixed32Field(value: &self.latE7) }()
+      case 2: try { try decoder.decodeSingularSFixed32Field(value: &self.longE7) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.latE7 != 0 {
+      try visitor.visitSingularSFixed32Field(value: self.latE7, fieldNumber: 1)
+    }
+    if self.longE7 != 0 {
+      try visitor.visitSingularSFixed32Field(value: self.longE7, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: TrackPoint, rhs: TrackPoint) -> Bool {
+    if lhs.latE7 != rhs.latE7 {return false}
+    if lhs.longE7 != rhs.longE7 {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension TrackLine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "TrackLine"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}from\0\u{1}to\0\u{1}direction\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._from) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._to) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.direction) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._from {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try { if let v = self._to {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if !self.direction.isEmpty {
+      try visitor.visitSingularStringField(value: self.direction, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: TrackLine, rhs: TrackLine) -> Bool {
+    if lhs._from != rhs._from {return false}
+    if lhs._to != rhs._to {return false}
+    if lhs.direction != rhs.direction {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension TrackGate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "TrackGate"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}center\0\u{1}heading\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._center) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.heading) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    try { if let v = self._center {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if self.heading != 0 {
+      try visitor.visitSingularInt32Field(value: self.heading, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: TrackGate, rhs: TrackGate) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs._center != rhs._center {return false}
+    if lhs.heading != rhs.heading {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
