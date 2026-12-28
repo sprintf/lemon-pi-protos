@@ -26,6 +26,10 @@ service CommsService {
    // after an ack that says so; any gRPC error means keep it and retry.
    rpc uploadGpsBatch(GpsBatch) returns (GpsBatchAck);
 
+   // Which layout is this track running today? Ask once GPS pings are getting through, and
+   // again after a reconnect. Any gRPC error means keep the track you have.
+   rpc getTrackDetail(TrackDetailRequest) returns (TrackDetailReply);
+
 }
 
 
@@ -462,6 +466,65 @@ message GpsBatchAck {
    string batch_id = 1;
    GpsBatchStatus status = 2;
    string reason = 3;   // why, when rejected; for logs only
+}
+
+// The track itself is the one the car signed in with
+message TrackDetailRequest {
+   GpsPosition position = 1;   // where the car is now
+   string version = 2;         // TrackDetail.version of the one it has, empty if none
+}
+
+// proto3 default is 0, so a reply the car cannot read never replaces its track
+enum TrackDetailStatus {
+   TRACK_DETAIL_KEEP = 0;   // it has the right one, or the server has nothing better
+   TRACK_DETAIL_NEW = 1;    // switch to the one in this reply
+}
+
+message TrackDetailReply {
+   TrackDetailStatus status = 1;
+   TrackDetail track = 2;   // only with TRACK_DETAIL_NEW
+}
+
+// One layout of one track. Same lines as its entry in tracks.yaml, plus the micro sectors
+message TrackDetail {
+   string code = 1;
+   string name = 2;
+   string layout = 3;
+
+   // a fingerprint of the content: only good for "same or different", never newer or older
+   string version = 4;
+
+   TrackLine start_finish = 5;
+   TrackLine pit_in = 6;    // these two are unset when the track has none
+   TrackLine pit_out = 7;
+
+   // where each sector ends, S1 first. The last one ends at start/finish and is not
+   // listed, so 2 lines make 3 sectors. Empty when the track has no sectors
+   repeated TrackLine sector_ends = 8;
+
+   // in driving order from start/finish, each starting where the last one ended.
+   // Empty when the track has none yet
+   repeated MicroSector micro_sectors = 9;
+
+   string attribution = 10;   // credit for the map data, for wherever the app shows it
+}
+
+// degrees x 10,000,000: a float is only good to about a metre
+message TrackPoint {
+   sfixed32 lat_e7 = 1;
+   sfixed32 long_e7 = 2;
+}
+
+message TrackLine {
+   TrackPoint from = 1;
+   TrackPoint to = 2;
+   string direction = 3;   // which way cars cross it, N, NE ... NW as in tracks.yaml. Empty for sectors
+}
+
+// about 25 m of track
+message MicroSector {
+   string id = 1;   // permanent: the same tarmac keeps its id in every version and layout
+   repeated TrackPoint points = 2;
 }
 
 // the driver saw something that needs a local yellow, e.g. a car off or stopped.
