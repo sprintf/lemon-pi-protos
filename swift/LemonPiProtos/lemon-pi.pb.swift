@@ -995,7 +995,7 @@ public nonisolated struct TrackDetailReply: Sendable {
   fileprivate var _track: TrackDetail? = nil
 }
 
-/// One layout of one track. Same lines as its entry in tracks.yaml, plus the micro sectors
+/// One layout of one track. Same lines as its entry in tracks.yaml, plus the timing gates
 public nonisolated struct TrackDetail: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1057,11 +1057,11 @@ public nonisolated struct TrackDetail: @unchecked Sendable {
     set {_uniqueStorage()._sectorEnds = newValue}
   }
 
-  /// in driving order from start/finish, each starting where the last one ended.
-  /// Empty when the track has none yet
-  public var microSectors: [MicroSector] {
-    get {_storage._microSectors}
-    set {_uniqueStorage()._microSectors = newValue}
+  /// for the predictive lap timer: about every 25 m, in driving order. Start/finish is not
+  /// one of them. Empty when the track has none yet
+  public var gates: [TrackGate] {
+    get {_storage._gates}
+    set {_uniqueStorage()._gates = newValue}
   }
 
   /// credit for the map data, for wherever the app shows it
@@ -1126,20 +1126,32 @@ public nonisolated struct TrackLine: Sendable {
   fileprivate var _to: TrackPoint? = nil
 }
 
-/// about 25 m of track
-public nonisolated struct MicroSector: Sendable {
+/// where one micro sector ends and the next starts. The car decides how wide to make it
+public nonisolated struct TrackGate: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// permanent: the same tarmac keeps its id in every version and layout
+  /// permanent: the micro sector starting here, the same in every version and layout
   public var id: String = String()
 
-  public var points: [TrackPoint] = []
+  public var center: TrackPoint {
+    get {_center ?? TrackPoint()}
+    set {_center = newValue}
+  }
+  /// Returns true if `center` has been explicitly set.
+  public var hasCenter: Bool {self._center != nil}
+  /// Clears the value of `center`. Subsequent reads from it will return its default value.
+  public mutating func clearCenter() {self._center = nil}
+
+  /// the way cars go through it, degrees clockwise from true north, 0 to 359
+  public var heading: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _center: TrackPoint? = nil
 }
 
 /// the driver saw something that needs a local yellow, e.g. a car off or stopped.
@@ -3128,7 +3140,7 @@ nonisolated extension TrackDetailReply: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 nonisolated extension TrackDetail: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = "TrackDetail"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}name\0\u{1}layout\0\u{1}version\0\u{3}start_finish\0\u{3}pit_in\0\u{3}pit_out\0\u{3}sector_ends\0\u{3}micro_sectors\0\u{1}attribution\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}name\0\u{1}layout\0\u{1}version\0\u{3}start_finish\0\u{3}pit_in\0\u{3}pit_out\0\u{3}sector_ends\0\u{1}gates\0\u{1}attribution\0")
 
   fileprivate class _StorageClass {
     var _code: String = String()
@@ -3139,7 +3151,7 @@ nonisolated extension TrackDetail: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _pitIn: TrackLine? = nil
     var _pitOut: TrackLine? = nil
     var _sectorEnds: [TrackLine] = []
-    var _microSectors: [MicroSector] = []
+    var _gates: [TrackGate] = []
     var _attribution: String = String()
 
       // This property is used as the initial default value for new instances of the type.
@@ -3159,7 +3171,7 @@ nonisolated extension TrackDetail: SwiftProtobuf.Message, SwiftProtobuf._Message
       _pitIn = source._pitIn
       _pitOut = source._pitOut
       _sectorEnds = source._sectorEnds
-      _microSectors = source._microSectors
+      _gates = source._gates
       _attribution = source._attribution
     }
   }
@@ -3187,7 +3199,7 @@ nonisolated extension TrackDetail: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._pitIn) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._pitOut) }()
         case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._sectorEnds) }()
-        case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._microSectors) }()
+        case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._gates) }()
         case 10: try { try decoder.decodeSingularStringField(value: &_storage._attribution) }()
         default: break
         }
@@ -3225,8 +3237,8 @@ nonisolated extension TrackDetail: SwiftProtobuf.Message, SwiftProtobuf._Message
       if !_storage._sectorEnds.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._sectorEnds, fieldNumber: 8)
       }
-      if !_storage._microSectors.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._microSectors, fieldNumber: 9)
+      if !_storage._gates.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._gates, fieldNumber: 9)
       }
       if !_storage._attribution.isEmpty {
         try visitor.visitSingularStringField(value: _storage._attribution, fieldNumber: 10)
@@ -3248,7 +3260,7 @@ nonisolated extension TrackDetail: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._pitIn != rhs_storage._pitIn {return false}
         if _storage._pitOut != rhs_storage._pitOut {return false}
         if _storage._sectorEnds != rhs_storage._sectorEnds {return false}
-        if _storage._microSectors != rhs_storage._microSectors {return false}
+        if _storage._gates != rhs_storage._gates {return false}
         if _storage._attribution != rhs_storage._attribution {return false}
         return true
       }
@@ -3338,9 +3350,9 @@ nonisolated extension TrackLine: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   }
 }
 
-nonisolated extension MicroSector: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = "MicroSector"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}points\0")
+nonisolated extension TrackGate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = "TrackGate"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}center\0\u{1}heading\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3349,25 +3361,34 @@ nonisolated extension MicroSector: SwiftProtobuf.Message, SwiftProtobuf._Message
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.points) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._center) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.heading) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.id.isEmpty {
       try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
     }
-    if !self.points.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.points, fieldNumber: 2)
+    try { if let v = self._center {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if self.heading != 0 {
+      try visitor.visitSingularInt32Field(value: self.heading, fieldNumber: 3)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: MicroSector, rhs: MicroSector) -> Bool {
+  public static func ==(lhs: TrackGate, rhs: TrackGate) -> Bool {
     if lhs.id != rhs.id {return false}
-    if lhs.points != rhs.points {return false}
+    if lhs._center != rhs._center {return false}
+    if lhs.heading != rhs.heading {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
