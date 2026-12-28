@@ -98,6 +98,19 @@ public enum CommsService: Sendable {
                 type: .unary
             )
         }
+        /// Namespace for "getTrackDetail" metadata.
+        public enum getTrackDetail: Sendable {
+            /// Request type for "getTrackDetail".
+            public typealias Input = TrackDetailRequest
+            /// Response type for "getTrackDetail".
+            public typealias Output = TrackDetailReply
+            /// Descriptor for "getTrackDetail".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "CommsService"),
+                method: "getTrackDetail",
+                type: .unary
+            )
+        }
         /// Descriptors for all methods in the "CommsService" service.
         public static let descriptors: [GRPCCore.MethodDescriptor] = [
             PingPong.descriptor,
@@ -105,7 +118,8 @@ public enum CommsService: Sendable {
             sendMessageFromPits.descriptor,
             receivePitMessages.descriptor,
             receiveCarMessages.descriptor,
-            uploadGpsBatch.descriptor
+            uploadGpsBatch.descriptor,
+            getTrackDetail.descriptor
         ]
     }
 }
@@ -220,6 +234,25 @@ extension CommsService {
             request: GRPCCore.StreamingServerRequest<GpsBatch>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.StreamingServerResponse<GpsBatchAck>
+
+        /// Handle the "getTrackDetail" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Which layout is this track running today? Ask once GPS pings are getting through, and
+        /// > again after a reconnect. Any gRPC error means keep the track you have.
+        ///
+        /// - Parameters:
+        ///   - request: A streaming request of `TrackDetailRequest` messages.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A streaming response of `TrackDetailReply` messages.
+        func getTrackDetail(
+            request: GRPCCore.StreamingServerRequest<TrackDetailRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.StreamingServerResponse<TrackDetailReply>
     }
 
     /// Service protocol for the "CommsService" service.
@@ -318,6 +351,25 @@ extension CommsService {
             request: GRPCCore.ServerRequest<GpsBatch>,
             context: GRPCCore.ServerContext
         ) async throws -> GRPCCore.ServerResponse<GpsBatchAck>
+
+        /// Handle the "getTrackDetail" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Which layout is this track running today? Ask once GPS pings are getting through, and
+        /// > again after a reconnect. Any gRPC error means keep the track you have.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `TrackDetailRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A response containing a single `TrackDetailReply` message.
+        func getTrackDetail(
+            request: GRPCCore.ServerRequest<TrackDetailRequest>,
+            context: GRPCCore.ServerContext
+        ) async throws -> GRPCCore.ServerResponse<TrackDetailReply>
     }
 
     /// Simple service protocol for the "CommsService" service.
@@ -416,6 +468,25 @@ extension CommsService {
             request: GpsBatch,
             context: GRPCCore.ServerContext
         ) async throws -> GpsBatchAck
+
+        /// Handle the "getTrackDetail" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Which layout is this track running today? Ask once GPS pings are getting through, and
+        /// > again after a reconnect. Any gRPC error means keep the track you have.
+        ///
+        /// - Parameters:
+        ///   - request: A `TrackDetailRequest` message.
+        ///   - context: Context providing information about the RPC.
+        /// - Throws: Any error which occurred during the processing of the request. Thrown errors
+        ///     of type `RPCError` are mapped to appropriate statuses. All other errors are converted
+        ///     to an internal error.
+        /// - Returns: A `TrackDetailReply` to respond with.
+        func getTrackDetail(
+            request: TrackDetailRequest,
+            context: GRPCCore.ServerContext
+        ) async throws -> TrackDetailReply
     }
 }
 
@@ -489,6 +560,17 @@ extension CommsService.StreamingServiceProtocol {
                 )
             }
         )
+        router.registerHandler(
+            forMethod: CommsService.Method.getTrackDetail.descriptor,
+            deserializer: GRPCProtobuf.ProtobufDeserializer<TrackDetailRequest>(),
+            serializer: GRPCProtobuf.ProtobufSerializer<TrackDetailReply>(),
+            handler: { request, context in
+                try await self.getTrackDetail(
+                    request: request,
+                    context: context
+                )
+            }
+        )
     }
 }
 
@@ -555,6 +637,17 @@ extension CommsService.ServiceProtocol {
         context: GRPCCore.ServerContext
     ) async throws -> GRPCCore.StreamingServerResponse<GpsBatchAck> {
         let response = try await self.uploadGpsBatch(
+            request: GRPCCore.ServerRequest(stream: request),
+            context: context
+        )
+        return GRPCCore.StreamingServerResponse(single: response)
+    }
+
+    public func getTrackDetail(
+        request: GRPCCore.StreamingServerRequest<TrackDetailRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.StreamingServerResponse<TrackDetailReply> {
+        let response = try await self.getTrackDetail(
             request: GRPCCore.ServerRequest(stream: request),
             context: context
         )
@@ -644,6 +737,19 @@ extension CommsService.SimpleServiceProtocol {
     ) async throws -> GRPCCore.ServerResponse<GpsBatchAck> {
         return GRPCCore.ServerResponse<GpsBatchAck>(
             message: try await self.uploadGpsBatch(
+                request: request.message,
+                context: context
+            ),
+            metadata: [:]
+        )
+    }
+
+    public func getTrackDetail(
+        request: GRPCCore.ServerRequest<TrackDetailRequest>,
+        context: GRPCCore.ServerContext
+    ) async throws -> GRPCCore.ServerResponse<TrackDetailReply> {
+        return GRPCCore.ServerResponse<TrackDetailReply>(
+            message: try await self.getTrackDetail(
                 request: request.message,
                 context: context
             ),
@@ -778,6 +884,30 @@ extension CommsService {
             deserializer: some GRPCCore.MessageDeserializer<GpsBatchAck>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<GpsBatchAck>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "getTrackDetail" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Which layout is this track running today? Ask once GPS pings are getting through, and
+        /// > again after a reconnect. Any gRPC error means keep the track you have.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `TrackDetailRequest` message.
+        ///   - serializer: A serializer for `TrackDetailRequest` messages.
+        ///   - deserializer: A deserializer for `TrackDetailReply` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        func getTrackDetail<Result>(
+            request: GRPCCore.ClientRequest<TrackDetailRequest>,
+            serializer: some GRPCCore.MessageSerializer<TrackDetailRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<TrackDetailReply>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<TrackDetailReply>) async throws -> Result
         ) async throws -> Result where Result: Sendable
     }
 
@@ -977,6 +1107,41 @@ extension CommsService {
                 onResponse: handleResponse
             )
         }
+
+        /// Call the "getTrackDetail" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > Which layout is this track running today? Ask once GPS pings are getting through, and
+        /// > again after a reconnect. Any gRPC error means keep the track you have.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `TrackDetailRequest` message.
+        ///   - serializer: A serializer for `TrackDetailRequest` messages.
+        ///   - deserializer: A deserializer for `TrackDetailReply` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response and returns its result to
+        ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+        ///       already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func getTrackDetail<Result>(
+            request: GRPCCore.ClientRequest<TrackDetailRequest>,
+            serializer: some GRPCCore.MessageSerializer<TrackDetailRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<TrackDetailReply>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<TrackDetailReply>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: CommsService.Method.getTrackDetail.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
     }
 }
 
@@ -1129,6 +1294,36 @@ extension CommsService.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<GpsBatch>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<GpsBatchAck>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "getTrackDetail" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > Which layout is this track running today? Ask once GPS pings are getting through, and
+    /// > again after a reconnect. Any gRPC error means keep the track you have.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `TrackDetailRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func getTrackDetail<Result>(
+        request: GRPCCore.ClientRequest<TrackDetailRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<TrackDetailReply>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.getTrackDetail(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<TrackDetailRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<TrackDetailReply>(),
             options: options,
             onResponse: handleResponse
         )
@@ -1307,6 +1502,40 @@ extension CommsService.ClientProtocol {
             metadata: metadata
         )
         return try await self.uploadGpsBatch(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "getTrackDetail" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > Which layout is this track running today? Ask once GPS pings are getting through, and
+    /// > again after a reconnect. Any gRPC error means keep the track you have.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response and returns its result to
+    ///       the caller. Returning from the closure will cancel the RPC if it hasn't
+    ///       already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func getTrackDetail<Result>(
+        _ message: TrackDetailRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<TrackDetailReply>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<TrackDetailRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.getTrackDetail(
             request: request,
             options: options,
             onResponse: handleResponse
